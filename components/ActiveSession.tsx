@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState, useCallback, useLayoutEffect } from
 import { Scenario, TranscriptItem, ConnectionStatus, AvatarConfig, SessionReport, SessionSettings } from '../types';
 import { scenarioTileClass } from './tileStyles';
 import { LiveClient } from '../services/liveClient';
+import { buildSessionInstruction } from '../services/sessionPrompts';
 import AudioVisualizer from './AudioVisualizer';
 import CoachCharacter from './CoachCharacter';
 import BreathingGuide from './BreathingGuide';
@@ -111,6 +112,13 @@ const ActiveSession: React.FC<ActiveSessionProps> = ({ scenario, avatarConfig, s
     pauseAlertTimeoutRef.current = window.setTimeout(() => setShowPauseAlert(false), 2000);
   };
 
+  const addPronunciationTip = useCallback((word: string, correction: string) => {
+    setPronunciationTips(prev => {
+        if (prev.length > 0 && prev[0].word.toLowerCase() === word.toLowerCase()) return prev;
+        return [{ word, correction, id: Date.now().toString() }, ...prev].slice(0, 15);
+    });
+  }, []);
+
   const handleTranscript = useCallback((text: string, isUser: boolean, isFinal: boolean) => {
     if (!mountedRef.current) return;
     
@@ -143,10 +151,7 @@ const ActiveSession: React.FC<ActiveSessionProps> = ({ scenario, avatarConfig, s
         if (tipMatch) {
             const word = tipMatch[1].trim();
             const correction = tipMatch[2].trim();
-            setPronunciationTips(prev => {
-                if (prev.length > 0 && prev[0].word.toLowerCase() === word.toLowerCase()) return prev;
-                return [{ word, correction, id: Date.now().toString() }, ...prev].slice(0, 15); 
-            });
+            addPronunciationTip(word, correction);
         }
 
         // Implicitly fulfilling the "parse in component" requirement
@@ -228,12 +233,12 @@ const ActiveSession: React.FC<ActiveSessionProps> = ({ scenario, avatarConfig, s
             setStatus(ConnectionStatus.ERROR);
             setErrorMessage(err.message || "Connection failed");
           }
-        }
+        },
+        (word, correction) => { if (mountedRef.current) addPronunciationTip(word, correction); }
       );
 
-      const finalSystemInstruction = scenario.systemInstruction + 
-        (sessionSettings.customSystemInstruction ? `\n\nUSER CUSTOMIZATION: ${sessionSettings.customSystemInstruction}` : '');
-      
+      const finalSystemInstruction = buildSessionInstruction(scenario, sessionSettings, initialTranscript);
+
       await clientRef.current.connect(finalSystemInstruction, sessionSettings.voiceName, sessionSettings.audioQuality || 'standard');
     } catch (err: any) {
       console.error("Connection attempt failed:", err);
@@ -242,7 +247,7 @@ const ActiveSession: React.FC<ActiveSessionProps> = ({ scenario, avatarConfig, s
         setErrorMessage(err?.message || "Failed to establish connection");
       }
     }
-  }, [scenario.systemInstruction, sessionSettings.customSystemInstruction, sessionSettings.voiceName, sessionSettings.audioQuality, handleTranscript]);
+  }, [scenario, sessionSettings, initialTranscript, handleTranscript, addPronunciationTip]);
 
   useEffect(() => {
     mountedRef.current = true;

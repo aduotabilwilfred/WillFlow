@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { SCENARIOS, DEFAULT_USER_STATS, DEFAULT_AVATAR_CONFIG, LEVEL_THRESHOLDS, getLanguageSystemInstruction, AVATAR_OPTIONS, DEFAULT_SESSION_SETTINGS, RESOURCES as FALLBACK_RESOURCES } from './constants';
+import { SCENARIOS, DEFAULT_USER_STATS, DEFAULT_AVATAR_CONFIG, LEVEL_THRESHOLDS, AVATAR_OPTIONS, DEFAULT_SESSION_SETTINGS, RESOURCES as FALLBACK_RESOURCES } from './constants';
 import { Scenario, UserStats, AvatarConfig, LanguageConfig, User, Friend, SessionReport, SessionSettings, SessionHistoryItem, Resource } from './types';
 import ScenarioCard from './components/ScenarioCard';
 import ActiveSession from './components/ActiveSession';
@@ -213,7 +213,7 @@ const App: React.FC = () => {
              color: 'orange',
              category: 'Learning',
              voiceName: 'Puck',
-             systemInstruction: getLanguageSystemInstruction(historyItem.scenarioTitle.replace(' Tutor', ''))
+             systemInstruction: '' // rebuilt from the saved session settings
          }
       }
 

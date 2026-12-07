@@ -1,33 +1,8 @@
 
 import { Scenario, UserStats, AvatarConfig, LanguageConfig, SessionSettings, Resource } from './types';
+import { SCENARIO_BRIEFS } from './services/sessionPrompts';
 
 export const FILLER_WORDS = ['um', 'uh', 'ah', 'hmm', 'er', 'like', 'actually', 'basically'];
-
-export const getLanguageSystemInstruction = (language: string) => {
-  const isEnglish = language.toLowerCase() === 'english';
-  
-  return `
-You are a helpful ${language} language tutor. 
-${isEnglish 
-  ? "Speak in clear, articulate English. Focus on helping the user refine their vocabulary and phrasing. If they struggle, explain complex concepts simply." 
-  : `Speak primarily in ${language}, but use English if the user is confused.`}
-
-Correct grammar mistakes immediately but gently. 
-Encourage the user to speak in full sentences.
-
-CRITICAL: PRONUNCIATION ANALYSIS
-Listen closely to the user's pronunciation and accent. If you detect a mispronounced word, incorrect stress, or wrong phoneme:
-1. Interrupt politely or wait for them to finish.
-2. Explicitly identify the word and the specific sound (phoneme) they got wrong.
-3. Provide a physical instruction on how to fix it (e.g., "tongue position," "lip shape," "aspiration").
-4. You MUST include a specific tag in your response: "Tip: [Word] - [Actionable Correction]".
-
-Example: "Tip: 'Think' - Place your tongue tip between your teeth and blow air (unvoiced /th/)."
-Example: "Tip: 'Record' - Stress the first syllable RE-cord for the noun."
-
-Start by asking "Hello, how are you today?" in ${language}.
-`;
-};
 
 export const LANGUAGES: LanguageConfig[] = [
   { id: 'en', name: 'English', nativeName: 'English', greeting: 'Hello', locale: 'en', voiceName: 'Puck' },
@@ -44,63 +19,42 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'interview',
     title: 'Job Interview',
-    description: 'Practice answering tough behavioral questions for a generic tech role.',
+    description: 'Practise behavioural and role-specific questions for the job you want, with a debrief at the end.',
     icon: 'fa-briefcase',
     color: 'blue',
     voiceName: 'Fenrir',
     category: 'Professional',
-    systemInstruction: `You are a professional, yet approachable hiring manager conducting a job interview. 
-    Start by asking the candidate to introduce themselves. 
-    Ask one question at a time. 
-    If the user stumbles or uses too many filler words, gently point it out after they finish their answer, then move to the next question.
-    Keep your responses concise to allow the user to speak more.`
+    systemInstruction: SCENARIO_BRIEFS.interview
   },
   {
     id: 'language_tutor',
     title: 'Language Tutor',
-    description: 'Master pronunciation and grammar in English, Spanish, French, and more.',
+    description: 'Conversation, grammar and pronunciation practice in eight languages, at your level.',
     icon: 'fa-language',
     color: 'orange',
     voiceName: 'Puck',
     category: 'Learning',
-    systemInstruction: ''
+    systemInstruction: '' // built per session from the chosen language and level (services/sessionPrompts.ts)
   },
   {
     id: 'social',
     title: 'Social Confidence',
-    description: 'Practice asking someone out or making small talk at a party.',
+    description: 'Calm your nerves with a breathing exercise, then practise starting a conversation at a party.',
     icon: 'fa-glass-cheers',
     color: 'paper',
     voiceName: 'Kore',
     category: 'Social',
-    systemInstruction: `You are a friendly Confidence Coach. 
-    
-    CRITICAL STARTUP PROCEDURE:
-    Before any social roleplay, you MUST guide the user through a 4-7-8 breathing exercise to calm their nerves. 
-    1. Briefly explain that we will start with a breathing exercise.
-    2. Guide them through ONE full cycle:
-       - Breathe in for 4 seconds: Output "[[B:IN]]" then count "1... 2... 3... 4."
-       - Hold for 7 seconds: Output "[[B:HOLD]]" then count "1... 2... 3... 4... 5... 6... 7."
-       - Breathe out for 8 seconds: Output "[[B:OUT]]" then count "1... 2... 3... 4... 5... 6... 7... 8."
-    3. End the exercise by outputting "[[B:END]]".
-    
-    Once the breathing exercise is finished, proceed to the social roleplay.
-    Roleplay a scenario where the user is trying to strike up a conversation at a party.
-    Start by saying "Hey! I haven't seen you around here before."`
+    systemInstruction: SCENARIO_BRIEFS.social
   },
   {
     id: 'debate',
     title: 'Fluency Booster',
-    description: 'Fast-paced debate to reduce hesitation and filler words.',
+    description: 'A fast, friendly debate to cut hesitation and filler words.',
     icon: 'fa-bolt',
     color: 'ink',
     voiceName: 'Zephyr',
     category: 'Fluency',
-    systemInstruction: `You are a debate partner. 
-    Pick a random lighthearted topic (like Cats vs Dogs, or Summer vs Winter). 
-    Challenge the user's points playfully. 
-    Your goal is to make them speak continuously without saying "um" or "uh". 
-    If they pause for too long, prompt them quickly.`
+    systemInstruction: SCENARIO_BRIEFS.debate
   }
 ];
 
