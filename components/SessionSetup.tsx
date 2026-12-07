@@ -1,6 +1,8 @@
 
 import React, { useState } from 'react';
 import { Scenario, SessionSettings, DifficultyLevel, SpeedLevel, LanguageConfig, AudioQuality } from '../types';
+import LanguageCard from './LanguageCard';
+import { scenarioTileClass } from './tileStyles';
 import { DIFFICULTY_OPTIONS, SPEED_OPTIONS, DEFAULT_SESSION_SETTINGS, VOICE_METADATA, LANGUAGES } from '../constants';
 
 interface SessionSetupProps {
@@ -59,7 +61,7 @@ const SessionSetup: React.FC<SessionSetupProps> = ({ scenario, onStart, onCancel
           Back to Dashboard
         </button>
         <div className="flex items-center gap-3">
-            <div className={`w-12 h-12 rounded-xl ${scenario.color} flex items-center justify-center text-white shadow-sm`}>
+            <div className={`w-12 h-12 rounded-xl ${scenarioTileClass(scenario)} flex items-center justify-center`} aria-hidden="true">
                 <i className={`fa-solid ${scenario.icon} text-xl`}></i>
             </div>
             <div>
@@ -77,18 +79,12 @@ const SessionSetup: React.FC<SessionSetupProps> = ({ scenario, onStart, onCancel
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
              {LANGUAGES.map(lang => (
-                 <button
+                 <LanguageCard
                     key={lang.id}
-                    onClick={() => updateLanguage(lang)}
-                    className={`flex items-center gap-2 p-3 rounded-xl border text-left transition-all ${
-                        settings.language === (lang.promptName || lang.name)
-                        ? 'bg-brand-600 text-white border-brand-600 shadow-md'
-                        : 'bg-slate-50 border-slate-200 hover:border-brand-300 text-slate-700'
-                    }`}
-                 >
-                    <i className={`fa-solid ${lang.icon}`}></i>
-                    <span className="text-xs font-bold">{lang.name}</span>
-                 </button>
+                    language={lang}
+                    onClick={updateLanguage}
+                    selected={settings.language === (lang.promptName || lang.name)}
+                 />
              ))}
           </div>
         </div>

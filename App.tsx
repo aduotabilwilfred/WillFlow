@@ -210,7 +210,8 @@ const App: React.FC = () => {
              title: historyItem.scenarioTitle,
              description: 'Resumed Language Session',
              icon: 'fa-language',
-             color: 'bg-indigo-600',
+             color: 'orange',
+             category: 'Learning',
              voiceName: 'Puck',
              systemInstruction: getLanguageSystemInstruction(historyItem.scenarioTitle.replace(' Tutor', ''))
          }
@@ -816,13 +817,13 @@ const App: React.FC = () => {
                             {/* Create New Card */}
                             <button
                                 onClick={() => setIsBuildingScenario(true)}
-                                className="flex flex-col items-center justify-center p-6 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 hover:border-brand-400 hover:bg-brand-50 transition-all duration-200 group min-h-[160px]"
+                                className="flex flex-col items-center justify-center p-6 bg-transparent rounded-2xl border-2 border-dashed border-brand-300 hover:border-brand-500 hover:bg-paper-light transition-all duration-200 group min-h-[160px]"
                             >
-                                <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-sm text-slate-400 group-hover:text-brand-600 mb-3 transition-colors">
-                                    <i className="fa-solid fa-plus text-xl"></i>
+                                <div className="w-12 h-12 bg-brand-600 rounded-full flex items-center justify-center text-paper group-hover:bg-brand-700 mb-3 transition-colors">
+                                    <i className="fa-solid fa-plus text-xl" aria-hidden="true"></i>
                                 </div>
-                                <h3 className="font-bold text-slate-600 group-hover:text-brand-700">Create Custom</h3>
-                                <p className="text-xs text-slate-400 mt-1">Design your own scenario</p>
+                                <h3 className="font-bold text-ink group-hover:text-brand-700">Create custom scenario</h3>
+                                <p className="text-xs text-slate-600 mt-1">Design your own scenario</p>
                             </button>
                         </div>
                     </div>

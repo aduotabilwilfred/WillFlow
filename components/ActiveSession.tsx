@@ -1,6 +1,7 @@
 
 import React, { useEffect, useRef, useState, useCallback, useLayoutEffect } from 'react';
 import { Scenario, TranscriptItem, ConnectionStatus, AvatarConfig, SessionReport, SessionSettings } from '../types';
+import { scenarioTileClass } from './tileStyles';
 import { LiveClient } from '../services/liveClient';
 import AudioVisualizer from './AudioVisualizer';
 import Avatar from './Avatar';
@@ -277,7 +278,7 @@ const ActiveSession: React.FC<ActiveSessionProps> = ({ scenario, avatarConfig, s
       <div className="flex-1 flex flex-col min-w-0">
         <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-white z-20 shrink-0">
             <div className="flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-full ${scenario.color} text-white flex items-center justify-center`}>
+                <div className={`w-10 h-10 rounded-full ${scenarioTileClass(scenario)} flex items-center justify-center`} aria-hidden="true">
                     <i className={`fa-solid ${scenario.icon}`}></i>
                 </div>
                 <div>

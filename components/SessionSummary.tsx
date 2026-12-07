@@ -1,6 +1,7 @@
 
 import React, { useState } from 'react';
 import { SessionReport, UserStats, Scenario } from '../types';
+import { scenarioTileClass } from './tileStyles';
 
 interface SessionSummaryProps {
   report: SessionReport;
@@ -116,7 +117,7 @@ const SessionSummary: React.FC<SessionSummaryProps> = ({
                         <div className="space-y-2">
                             {suggestions.map((s) => (
                                 <button key={s.id} onClick={() => onSelectScenario?.(s)} className="w-full flex items-center gap-4 p-3 bg-white border border-slate-200 rounded-xl hover:border-brand-300 hover:bg-brand-50/30 transition-all text-left group">
-                                    <div className={`w-8 h-8 rounded-lg ${s.color} text-white flex items-center justify-center shrink-0 shadow-sm`}>
+                                    <div className={`w-8 h-8 rounded-lg ${scenarioTileClass(s)} flex items-center justify-center shrink-0`} aria-hidden="true">
                                         <i className={`fa-solid ${s.icon} text-xs`}></i>
                                     </div>
                                     <div className="flex-1 min-w-0">

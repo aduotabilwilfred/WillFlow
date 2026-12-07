@@ -30,14 +30,14 @@ Start by asking "Hello, how are you today?" in ${language}.
 };
 
 export const LANGUAGES: LanguageConfig[] = [
-  { id: 'en', name: 'English', voiceName: 'Puck', color: 'bg-blue-500', icon: 'fa-flag-usa' },
-  { id: 'es', name: 'Spanish', voiceName: 'Puck', color: 'bg-orange-500', icon: 'fa-earth-americas' },
-  { id: 'fr', name: 'French', voiceName: 'Charon', color: 'bg-indigo-500', icon: 'fa-wine-glass' },
-  { id: 'de', name: 'German', voiceName: 'Fenrir', color: 'bg-amber-600', icon: 'fa-beer-mug-empty' },
-  { id: 'nl', name: 'Dutch', voiceName: 'Kore', color: 'bg-orange-400', icon: 'fa-bicycle' },
-  { id: 'zh', name: 'Chinese', promptName: 'Chinese (Mandarin)', voiceName: 'Zephyr', color: 'bg-red-500', icon: 'fa-yin-yang' },
-  { id: 'ru', name: 'Russian', voiceName: 'Puck', color: 'bg-blue-600', icon: 'fa-snowflake' },
-  { id: 'ar', name: 'Arabic', voiceName: 'Fenrir', color: 'bg-emerald-600', icon: 'fa-moon' },
+  { id: 'en', name: 'English', nativeName: 'English', greeting: 'Hello', locale: 'en', voiceName: 'Puck' },
+  { id: 'es', name: 'Spanish', nativeName: 'Español', greeting: 'Hola', locale: 'es', voiceName: 'Puck' },
+  { id: 'fr', name: 'French', nativeName: 'Français', greeting: 'Bonjour', locale: 'fr', voiceName: 'Charon' },
+  { id: 'de', name: 'German', nativeName: 'Deutsch', greeting: 'Hallo', locale: 'de', voiceName: 'Fenrir' },
+  { id: 'nl', name: 'Dutch', nativeName: 'Nederlands', greeting: 'Hoi', locale: 'nl', voiceName: 'Kore' },
+  { id: 'zh', name: 'Chinese', promptName: 'Chinese (Mandarin)', nativeName: '中文', greeting: '你好', locale: 'zh', voiceName: 'Zephyr' },
+  { id: 'ru', name: 'Russian', nativeName: 'Русский', greeting: 'Привет', locale: 'ru', voiceName: 'Puck' },
+  { id: 'ar', name: 'Arabic', nativeName: 'العربية', greeting: 'مرحبا', locale: 'ar', voiceName: 'Fenrir' },
 ];
 
 export const SCENARIOS: Scenario[] = [
@@ -46,7 +46,7 @@ export const SCENARIOS: Scenario[] = [
     title: 'Job Interview',
     description: 'Practice answering tough behavioral questions for a generic tech role.',
     icon: 'fa-briefcase',
-    color: 'bg-blue-500',
+    color: 'blue',
     voiceName: 'Fenrir',
     category: 'Professional',
     systemInstruction: `You are a professional, yet approachable hiring manager conducting a job interview. 
@@ -60,7 +60,7 @@ export const SCENARIOS: Scenario[] = [
     title: 'Language Tutor',
     description: 'Master pronunciation and grammar in English, Spanish, French, and more.',
     icon: 'fa-language',
-    color: 'bg-indigo-600',
+    color: 'orange',
     voiceName: 'Puck',
     category: 'Learning',
     systemInstruction: ''
@@ -70,7 +70,7 @@ export const SCENARIOS: Scenario[] = [
     title: 'Social Confidence',
     description: 'Practice asking someone out or making small talk at a party.',
     icon: 'fa-glass-cheers',
-    color: 'bg-purple-500',
+    color: 'paper',
     voiceName: 'Kore',
     category: 'Social',
     systemInstruction: `You are a friendly Confidence Coach. 
@@ -93,7 +93,7 @@ export const SCENARIOS: Scenario[] = [
     title: 'Fluency Booster',
     description: 'Fast-paced debate to reduce hesitation and filler words.',
     icon: 'fa-bolt',
-    color: 'bg-yellow-500',
+    color: 'ink',
     voiceName: 'Zephyr',
     category: 'Fluency',
     systemInstruction: `You are a debate partner. 
@@ -158,7 +158,6 @@ export const getVoiceMetadata = (voiceName: string) => {
 };
 
 export const SCENARIO_ICONS = ['fa-briefcase', 'fa-language', 'fa-glass-cheers', 'fa-bolt', 'fa-book', 'fa-heart', 'fa-plane', 'fa-code', 'fa-gavel', 'fa-stethoscope', 'fa-user-tie', 'fa-comment-dots', 'fa-coffee'];
-export const SCENARIO_COLORS = ['bg-blue-500', 'bg-red-500', 'bg-green-500', 'bg-yellow-500', 'bg-purple-500', 'bg-pink-500', 'bg-indigo-500', 'bg-orange-500', 'bg-teal-500', 'bg-slate-800'];
 
 // Session Settings
 export const DIFFICULTY_OPTIONS = [
