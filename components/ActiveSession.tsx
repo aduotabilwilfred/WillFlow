@@ -1,9 +1,11 @@
 
 import React, { useEffect, useRef, useState, useCallback, useLayoutEffect } from 'react';
 import { Scenario, TranscriptItem, ConnectionStatus, AvatarConfig, SessionReport, SessionSettings } from '../types';
+import { scenarioTileClass } from './tileStyles';
 import { LiveClient } from '../services/liveClient';
+import { buildSessionInstruction } from '../services/sessionPrompts';
 import AudioVisualizer from './AudioVisualizer';
-import Avatar from './Avatar';
+import CoachCharacter from './CoachCharacter';
 import BreathingGuide from './BreathingGuide';
 import { FILLER_WORDS } from '../constants';
 
@@ -35,6 +37,7 @@ const ActiveSession: React.FC<ActiveSessionProps> = ({ scenario, avatarConfig, s
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [transcripts, setTranscripts] = useState<TranscriptItem[]>(initialTranscript || []);
   const volumeRef = useRef({ input: 0, output: 0 });
+  const getLevels = useCallback(() => volumeRef.current, []);
   const [startTime] = useState<number>(Date.now());
   const [isSpeaking, setIsSpeaking] = useState(false);
   
@@ -109,6 +112,13 @@ const ActiveSession: React.FC<ActiveSessionProps> = ({ scenario, avatarConfig, s
     pauseAlertTimeoutRef.current = window.setTimeout(() => setShowPauseAlert(false), 2000);
   };
 
+  const addPronunciationTip = useCallback((word: string, correction: string) => {
+    setPronunciationTips(prev => {
+        if (prev.length > 0 && prev[0].word.toLowerCase() === word.toLowerCase()) return prev;
+        return [{ word, correction, id: Date.now().toString() }, ...prev].slice(0, 15);
+    });
+  }, []);
+
   const handleTranscript = useCallback((text: string, isUser: boolean, isFinal: boolean) => {
     if (!mountedRef.current) return;
     
@@ -141,10 +151,7 @@ const ActiveSession: React.FC<ActiveSessionProps> = ({ scenario, avatarConfig, s
         if (tipMatch) {
             const word = tipMatch[1].trim();
             const correction = tipMatch[2].trim();
-            setPronunciationTips(prev => {
-                if (prev.length > 0 && prev[0].word.toLowerCase() === word.toLowerCase()) return prev;
-                return [{ word, correction, id: Date.now().toString() }, ...prev].slice(0, 15); 
-            });
+            addPronunciationTip(word, correction);
         }
 
         // Implicitly fulfilling the "parse in component" requirement
@@ -202,22 +209,6 @@ const ActiveSession: React.FC<ActiveSessionProps> = ({ scenario, avatarConfig, s
     setStatus(ConnectionStatus.CONNECTING);
     setErrorMessage(null);
 
-    const apiKey = 
-      process.env.GEMINI_API_KEY || 
-      process.env.API_KEY || 
-      (import.meta as any).env?.VITE_GEMINI_API_KEY || 
-      (import.meta as any).env?.GEMINI_API_KEY || 
-      '';
-
-    if (!apiKey) {
-      console.error("No Gemini API key found");
-      if (mountedRef.current) {
-        setStatus(ConnectionStatus.ERROR);
-        setErrorMessage("Gemini API key is missing. Please check your configuration.");
-      }
-      return;
-    }
-
     try {
       if (clientRef.current) {
         await clientRef.current.disconnect();
@@ -225,7 +216,6 @@ const ActiveSession: React.FC<ActiveSessionProps> = ({ scenario, avatarConfig, s
       }
 
       clientRef.current = new LiveClient(
-        apiKey,
         handleTranscript,
         (inV, outV) => { volumeRef.current = { input: inV, output: outV }; },
         () => {}, 
@@ -243,12 +233,12 @@ const ActiveSession: React.FC<ActiveSessionProps> = ({ scenario, avatarConfig, s
             setStatus(ConnectionStatus.ERROR);
             setErrorMessage(err.message || "Connection failed");
           }
-        }
+        },
+        (word, correction) => { if (mountedRef.current) addPronunciationTip(word, correction); }
       );
 
-      const finalSystemInstruction = scenario.systemInstruction + 
-        (sessionSettings.customSystemInstruction ? `\n\nUSER CUSTOMIZATION: ${sessionSettings.customSystemInstruction}` : '');
-      
+      const finalSystemInstruction = buildSessionInstruction(scenario, sessionSettings, initialTranscript);
+
       await clientRef.current.connect(finalSystemInstruction, sessionSettings.voiceName, sessionSettings.audioQuality || 'standard');
     } catch (err: any) {
       console.error("Connection attempt failed:", err);
@@ -257,7 +247,7 @@ const ActiveSession: React.FC<ActiveSessionProps> = ({ scenario, avatarConfig, s
         setErrorMessage(err?.message || "Failed to establish connection");
       }
     }
-  }, [scenario.systemInstruction, sessionSettings.customSystemInstruction, sessionSettings.voiceName, sessionSettings.audioQuality, handleTranscript]);
+  }, [scenario, sessionSettings, initialTranscript, handleTranscript, addPronunciationTip]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -284,6 +274,13 @@ const ActiveSession: React.FC<ActiveSessionProps> = ({ scenario, avatarConfig, s
     }, false, clientRef.current?.getSessionRecording() || undefined);
   };
 
+  const coachCaption =
+    status === ConnectionStatus.CONNECTING ? 'Your coach is joining…'
+    : status !== ConnectionStatus.CONNECTED ? 'Session paused'
+    : breathPhase !== 'END' ? 'Breathe with me'
+    : isSpeaking ? 'Coach is speaking'
+    : "Your turn. I'm listening";
+
   const displayedTranscripts = transcripts.slice(-visibleCount);
   const hasMore = transcripts.length > visibleCount;
 
@@ -294,12 +291,12 @@ const ActiveSession: React.FC<ActiveSessionProps> = ({ scenario, avatarConfig, s
       <div className="flex-1 flex flex-col min-w-0">
         <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-white z-20 shrink-0">
             <div className="flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-full ${scenario.color} text-white flex items-center justify-center`}>
+                <div className={`w-10 h-10 rounded-full ${scenarioTileClass(scenario)} flex items-center justify-center`} aria-hidden="true">
                     <i className={`fa-solid ${scenario.icon}`}></i>
                 </div>
                 <div>
                     <h3 className="font-bold text-slate-900 leading-tight">{scenario.title}</h3>
-                    <div className="flex items-center gap-2 text-[10px] text-slate-500 font-bold uppercase tracking-wider">
+                    <div className="flex items-center gap-2 text-xs text-slate-500 font-bold uppercase tracking-wider">
                         <div className={`w-2 h-2 rounded-full ${status === ConnectionStatus.CONNECTED ? 'bg-green-500 animate-pulse' : 'bg-slate-300'}`}></div>
                         {breathPhase !== 'END' ? 'Calming Exercise' : status}
                     </div>
@@ -350,30 +347,35 @@ const ActiveSession: React.FC<ActiveSessionProps> = ({ scenario, avatarConfig, s
               </div>
             )}
 
-            <div className="absolute top-16 left-0 right-0 z-30 flex flex-col items-center gap-2 pointer-events-none">
-                {showFillerAlert && <div className="bg-orange-500 text-white text-[10px] font-black px-3 py-1 rounded-full shadow-lg animate-bounce uppercase tracking-widest">Filler Detected</div>}
-                {showPauseAlert && <div className="bg-red-500 text-white text-[10px] font-black px-3 py-1 rounded-full shadow-lg animate-pulse uppercase tracking-widest">Awkward Pause</div>}
+            <div className="absolute top-16 left-0 right-0 z-30 flex flex-col items-center gap-2 pointer-events-none" role="status" aria-live="polite">
+                {showFillerAlert && <div className="bg-accent-500 text-ink text-sm font-bold px-3 py-1 rounded-full shadow-md animate-fade-in">Filler word detected</div>}
+                {showPauseAlert && <div className="bg-brand-600 text-paper text-sm font-bold px-3 py-1 rounded-full shadow-md animate-fade-in">Long pause</div>}
             </div>
 
-            <div className="flex items-center justify-center py-4 pointer-events-none shrink-0 relative">
-                <div className="w-24 h-24 sm:w-32 sm:h-32 relative">
-                    {isSpeaking && <div className="absolute inset-0 bg-brand-200 rounded-full animate-ping opacity-10"></div>}
-                    <Avatar config={avatarConfig} isSpeaking={isSpeaking} />
-                    
-                    {/* Emotion & Intent Badges */}
-                    {perception && (
-                        <>
-                            <div className="absolute -top-2 -right-4 bg-white/90 backdrop-blur shadow-sm border border-slate-100 rounded-full px-2 py-0.5 flex items-center gap-1.5 animate-bounce-subtle z-40 ring-1 ring-slate-200/50">
-                                <i className={`fa-solid ${EMOTION_ICONS[perception.emotion] || 'fa-face-smile text-brand-500'} text-[8px]`}></i>
-                                <span className="text-[8px] font-black text-slate-700 uppercase tracking-tight">{perception.emotion}</span>
-                            </div>
-                            <div className="absolute -bottom-1 -left-4 bg-brand-600 shadow-lg rounded-full px-2 py-0.5 flex items-center gap-1 animate-pulse-slow z-40 border border-brand-400">
-                                <span className="text-[7px] font-bold text-brand-100 uppercase tracking-widest leading-none">Intent</span>
-                                <span className="text-[8px] font-black text-white uppercase tracking-tight leading-none">{perception.intent}</span>
-                            </div>
-                        </>
-                    )}
-                </div>
+            <div className="flex flex-col items-center pt-4 pb-2 shrink-0">
+                <CoachCharacter
+                    config={avatarConfig}
+                    getLevels={getLevels}
+                    status={status}
+                    breathPhase={breathPhase}
+                    emotion={perception?.emotion}
+                    className="w-36 h-36 sm:w-44 sm:h-44"
+                />
+                <p className="mt-2 text-sm font-semibold text-ink" aria-live="polite">{coachCaption}</p>
+                {perception && (
+                    <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-paper-light border border-paper-line px-2.5 py-1 text-xs font-semibold text-ink">
+                            <i className={`fa-solid ${EMOTION_ICONS[perception.emotion] || 'fa-face-smile text-brand-500'}`} aria-hidden="true"></i>
+                            You sound {perception.emotion.toLowerCase()}
+                        </span>
+                        {perception.intent && (
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-2.5 py-1 text-xs font-semibold text-paper">
+                                <span className="text-paper/75">Intent</span>
+                                {perception.intent}
+                            </span>
+                        )}
+                    </div>
+                )}
             </div>
 
             <div 
@@ -383,7 +385,7 @@ const ActiveSession: React.FC<ActiveSessionProps> = ({ scenario, avatarConfig, s
             >
                 {hasMore && (
                     <div className="flex justify-center py-2">
-                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest bg-slate-100 px-3 py-1 rounded-full animate-pulse">
+                        <span className="text-xs font-black text-slate-400 uppercase tracking-widest bg-slate-100 px-3 py-1 rounded-full animate-pulse">
                             <i className="fa-solid fa-arrow-up mr-2"></i>
                             Scroll up for more
                         </span>
@@ -407,7 +409,7 @@ const ActiveSession: React.FC<ActiveSessionProps> = ({ scenario, avatarConfig, s
 
             <div className="shrink-0 bg-white border-t border-slate-100 flex flex-col items-center justify-center py-4">
                 <AudioVisualizer volume={volumeRef.current.input} isActive={status === ConnectionStatus.CONNECTED} />
-                <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest font-mono mt-2">
+                <p className="text-xs text-slate-400 font-bold uppercase tracking-widest font-mono mt-2">
                     {breathPhase !== 'END' ? 'Breathe with your Coach' : isSpeaking ? 'Coach Speaking' : 'Listening...'}
                 </p>
             </div>
@@ -424,17 +426,17 @@ const ActiveSession: React.FC<ActiveSessionProps> = ({ scenario, avatarConfig, s
          <div className="flex-1 overflow-y-auto p-4 space-y-6">
             <div className="grid grid-cols-2 gap-3">
                 <div className={`bg-white p-3 rounded-2xl border transition-all duration-300 shadow-sm text-center ${showFillerAlert ? 'border-orange-500 ring-2 ring-orange-100 scale-105' : 'border-slate-200'}`}>
-                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Fillers</div>
+                    <div className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Fillers</div>
                     <div className={`text-2xl font-black ${fillerCount > 5 ? 'text-orange-500' : 'text-slate-800'}`}>{fillerCount}</div>
                 </div>
                 <div className={`bg-white p-3 rounded-2xl border transition-all duration-300 shadow-sm text-center ${showPauseAlert ? 'border-red-500 ring-2 ring-red-100 scale-105' : 'border-slate-200'}`}>
-                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Hesitations</div>
+                    <div className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Hesitations</div>
                     <div className={`text-2xl font-black ${awkwardPauseCount > 2 ? 'text-red-500' : 'text-slate-800'}`}>{awkwardPauseCount}</div>
                 </div>
             </div>
 
             <div className="space-y-3">
-                <h5 className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2">
+                <h5 className="text-xs font-black text-slate-500 uppercase tracking-widest flex items-center gap-2">
                     <i className="fa-solid fa-ear-listen text-brand-500"></i>
                     Pronunciation Coach
                 </h5>
@@ -444,7 +446,7 @@ const ActiveSession: React.FC<ActiveSessionProps> = ({ scenario, avatarConfig, s
                             <div className="relative z-10">
                                 <div className="flex items-center justify-between mb-3 pb-2 border-b border-white/20">
                                     <div className="text-xl font-black tracking-tight">"{pronunciationTips[0].word}"</div>
-                                    <span className="bg-white/20 text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest">Live Fix</span>
+                                    <span className="bg-white/20 text-xs font-black px-2 py-0.5 rounded-full uppercase tracking-widest">Live Fix</span>
                                 </div>
                                 <div className="text-xs font-semibold leading-relaxed bg-white/10 p-3 rounded-xl border border-white/10 backdrop-blur-sm">
                                     {pronunciationTips[0].correction}
@@ -454,19 +456,19 @@ const ActiveSession: React.FC<ActiveSessionProps> = ({ scenario, avatarConfig, s
                     </div>
                 ) : (
                     <div className="text-center py-10 px-4 bg-white/50 border border-dashed border-slate-200 rounded-3xl text-slate-400">
-                        <p className="text-[10px] font-bold uppercase tracking-widest">Waiting for Speech</p>
+                        <p className="text-xs font-bold uppercase tracking-widest">Waiting for Speech</p>
                     </div>
                 )}
             </div>
 
             {pronunciationTips.length > 1 && (
                 <div className="animate-fade-in">
-                    <h5 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2"><i className="fa-solid fa-history"></i> Previous Corrections</h5>
+                    <h5 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2"><i className="fa-solid fa-history"></i> Previous Corrections</h5>
                     <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
                         {pronunciationTips.slice(1).map((tip) => (
                             <div key={tip.id} className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm border-l-4 border-l-brand-400">
                                 <div className="flex items-center justify-between mb-1"><span className="text-xs font-black text-slate-800">"{tip.word}"</span></div>
-                                <p className="text-[10px] text-slate-500 leading-tight font-medium">{tip.correction}</p>
+                                <p className="text-xs text-slate-500 leading-tight font-medium">{tip.correction}</p>
                             </div>
                         ))}
                     </div>

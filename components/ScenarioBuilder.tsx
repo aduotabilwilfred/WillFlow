@@ -1,7 +1,8 @@
 
 import React, { useState } from 'react';
 import { Scenario } from '../types';
-import { SCENARIO_COLORS, SCENARIO_ICONS, VOICE_OPTIONS } from '../constants';
+import { SCENARIO_ICONS, VOICE_OPTIONS } from '../constants';
+import { TILE_TONES, TONE_ORDER, TileTone } from './tileStyles';
 
 interface ScenarioBuilderProps {
   onSave: (scenario: Scenario) => void;
@@ -13,7 +14,7 @@ const ScenarioBuilder: React.FC<ScenarioBuilderProps> = ({ onSave, onCancel }) =
   const [description, setDescription] = useState('');
   const [systemInstruction, setSystemInstruction] = useState('');
   const [selectedIcon, setSelectedIcon] = useState(SCENARIO_ICONS[0]);
-  const [selectedColor, setSelectedColor] = useState(SCENARIO_COLORS[0]);
+  const [selectedColor, setSelectedColor] = useState<TileTone>(TONE_ORDER[0]);
   const [selectedVoice, setSelectedVoice] = useState(VOICE_OPTIONS[0]);
 
   const handleSave = () => {
@@ -122,14 +123,21 @@ Start by saying: "Look, rent prices are going up everywhere."`}
           </div>
 
           <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-            <label className="block text-sm font-bold text-slate-700 mb-3">Theme Color</label>
-            <div className="grid grid-cols-5 gap-3">
-              {SCENARIO_COLORS.map(color => (
+            <span className="block text-sm font-bold text-slate-700 mb-3" id="tile-colour-label">Tile colour</span>
+            <div className="flex flex-wrap gap-3" role="radiogroup" aria-labelledby="tile-colour-label">
+              {TONE_ORDER.map(tone => (
                  <button
-                   key={color}
-                   onClick={() => setSelectedColor(color)}
-                   className={`w-8 h-8 rounded-full ${color} transition-transform hover:scale-110 ${selectedColor === color ? 'ring-2 ring-offset-2 ring-slate-400 scale-110' : ''}`}
-                 />
+                   key={tone}
+                   type="button"
+                   role="radio"
+                   aria-checked={selectedColor === tone}
+                   aria-label={TILE_TONES[tone].name}
+                   title={TILE_TONES[tone].name}
+                   onClick={() => setSelectedColor(tone)}
+                   className={`w-10 h-10 rounded-xl flex items-center justify-center ${TILE_TONES[tone].tile} transition-transform hover:scale-105 ${selectedColor === tone ? 'ring-2 ring-offset-2 ring-offset-white ring-brand-500' : ''}`}
+                 >
+                   <i className={`fa-solid ${selectedIcon} text-sm`} aria-hidden="true"></i>
+                 </button>
               ))}
             </div>
           </div>
@@ -153,8 +161,7 @@ Start by saying: "Look, rent prices are going up everywhere."`}
           <div className="bg-slate-50 p-4 rounded-xl border border-dashed border-slate-300">
              <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 text-center">Preview</div>
              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm relative overflow-hidden">
-                <div className={`absolute top-0 right-0 w-16 h-16 -mr-6 -mt-6 rounded-full opacity-10 ${selectedColor}`}></div>
-                <div className={`w-8 h-8 rounded-lg ${selectedColor} text-white flex items-center justify-center mb-2`}>
+                <div className={`w-8 h-8 rounded-lg ${TILE_TONES[selectedColor].tile} flex items-center justify-center mb-2`}>
                    <i className={`fa-solid ${selectedIcon} text-xs`}></i>
                 </div>
                 <h4 className="font-bold text-sm text-slate-900 truncate">{title || 'Untitled'}</h4>

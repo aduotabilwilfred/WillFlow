@@ -1,5 +1,7 @@
 
 import { GoogleGenAI, LiveServerMessage, Modality } from '@google/genai';
+import { createLiveGenAI } from './genaiClient';
+import { COACH_TOOLS, BREATH_PHASES, USER_EMOTIONS } from './sessionPrompts';
 import { createBlob, decode, decodeAudioData, float32ToWav, normalizeAudioChunks } from './audioUtils';
 import { AUDIO_SAMPLE_RATE_INPUT, AUDIO_SAMPLE_RATE_OUTPUT } from '../constants';
 import { AudioQuality } from '../types';
@@ -10,13 +12,14 @@ export type GroundingCallback = (metadata: any) => void;
 export type AnalysisCallback = (emotion: string, intent: string) => void;
 export type BreathCallback = (phase: 'IN' | 'HOLD' | 'OUT' | 'END') => void;
 export type OpenCallback = () => void;
+export type TipCallback = (word: string, correction: string) => void;
 
 const EMOTION_REGEX = /\[{1,2}(?:E|Emotion):\s*([^\]]+)\]{1,2}/gi;
 const INTENT_REGEX = /\[{1,2}(?:I|Intent):\s*([^\]]+)\]{1,2}/gi;
 const BREATH_REGEX = /\[\[B:(\w+)\]\]/g;
 
 export class LiveClient {
-  private ai: GoogleGenAI;
+  private ai: GoogleGenAI | null = null;
   private model: string = 'gemini-3.1-flash-live-preview';
   private inputAudioContext: AudioContext | null = null;
   private outputAudioContext: AudioContext | null = null;
@@ -50,6 +53,7 @@ export class LiveClient {
   // Callbacks
   private onTranscript: TranscriptCallback;
   private onVolume: VolumeCallback;
+  private onTip?: TipCallback;
   private onGrounding: GroundingCallback;
   private onAnalysis: AnalysisCallback;
   private onBreath: BreathCallback;
@@ -60,7 +64,6 @@ export class LiveClient {
   private sessionPromise: Promise<any> | null = null;
 
   constructor(
-    apiKey: string, 
     onTranscript: TranscriptCallback, 
     onVolume: VolumeCallback,
     onGrounding: GroundingCallback,
@@ -68,9 +71,10 @@ export class LiveClient {
     onBreath: BreathCallback,
     onOpen: OpenCallback,
     onClose: () => void,
-    onError: (err: Error) => void
+    onError: (err: Error) => void,
+    onTip?: TipCallback
   ) {
-    this.ai = new GoogleGenAI({ apiKey });
+    this.onTip = onTip;
     this.onTranscript = onTranscript;
     this.onVolume = onVolume;
     this.onGrounding = onGrounding;
@@ -113,6 +117,17 @@ export class LiveClient {
 
       this.setupRecorder();
 
+      // Short-lived token minted by our server; fetched right before connecting because it
+      // must be used within about a minute.
+      const live = await createLiveGenAI();
+      if (this.isDisconnected) {
+        this.mediaStream?.getTracks().forEach(track => track.stop());
+        this.mediaStream = null;
+        return;
+      }
+      this.ai = live.ai;
+      this.model = live.model || this.model;
+
       const promise = this.ai.live.connect({
         model: this.model,
         config: {
@@ -120,7 +135,9 @@ export class LiveClient {
           speechConfig: {
             voiceConfig: { prebuiltVoiceConfig: { voiceName } },
           },
-          tools: [], // Explicitly disable tools for faster responses
+          // Silent signals for the UI (breathing guide, user state, pronunciation cards).
+          // The model can't emit text tags in an audio-only session without saying them aloud.
+          tools: [{ functionDeclarations: COACH_TOOLS }],
           systemInstruction: systemInstruction,
           inputAudioTranscription: {},
           outputAudioTranscription: {},
@@ -337,6 +354,10 @@ export class LiveClient {
       return;
     }
 
+    if (message.toolCall?.functionCalls?.length) {
+      this.handleToolCalls(message.toolCall.functionCalls);
+    }
+
     const audioData = message.serverContent?.modelTurn?.parts?.[0]?.inlineData?.data;
     if (audioData && this.outputAudioContext) {
       this.playAudio(audioData);
@@ -382,6 +403,38 @@ export class LiveClient {
     if (message.serverContent?.turnComplete) {
        this.currentModelTurnText = '';
     }
+  }
+
+  /** Apply the coach's silent tool calls to the UI and acknowledge them at once. */
+  private handleToolCalls(calls: { id?: string; name?: string; args?: Record<string, unknown> }[]) {
+    const responses = calls.map((call) => {
+      const args = call.args || {};
+      try {
+        switch (call.name) {
+          case 'set_breathing_phase': {
+            const phase = String(args.phase || '').toUpperCase();
+            if ((BREATH_PHASES as readonly string[]).includes(phase)) this.onBreath(phase as any);
+            break;
+          }
+          case 'report_user_state': {
+            const emotion = String(args.emotion || 'Neutral');
+            const intent = String(args.intent || '').slice(0, 40);
+            this.onAnalysis((USER_EMOTIONS as readonly string[]).includes(emotion) ? emotion : 'Neutral', intent);
+            break;
+          }
+          case 'pronunciation_tip': {
+            const word = String(args.word || '').slice(0, 60);
+            const correction = String(args.correction || '').slice(0, 200);
+            if (word && correction) this.onTip?.(word, correction);
+            break;
+          }
+        }
+      } catch (e) {
+        console.warn('Tool call failed', call.name, e);
+      }
+      return { id: call.id, name: call.name, response: { output: { ok: true } } };
+    });
+    this.sessionPromise?.then((session) => session.sendToolResponse({ functionResponses: responses })).catch(() => {});
   }
 
   private async playAudio(base64Data: string) {

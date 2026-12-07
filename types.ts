@@ -14,9 +14,13 @@ export interface Scenario {
 export interface LanguageConfig {
   id: string;
   name: string;
+  /** The language's name in itself, e.g. "Español". */
+  nativeName: string;
+  /** A short greeting in the language, shown large on the language card. */
+  greeting: string;
+  /** BCP 47 tag for the greeting, so screen readers and fonts treat it correctly. */
+  locale: string;
   voiceName: string;
-  color: string;
-  icon: string;
   promptName?: string;
 }
 

@@ -1,13 +1,13 @@
 
-import { GoogleGenAI, Type } from "@google/genai";
+import { Type } from "@google/genai";
+import { getGenAI } from "./genaiClient";
 import { TranscriptItem, SessionReport } from "../types";
 
 export const generateSessionAnalysis = async (
   transcript: TranscriptItem[],
-  scenarioTitle: string,
-  apiKey: string
+  scenarioTitle: string
 ): Promise<Partial<SessionReport>> => {
-  const ai = new GoogleGenAI({ apiKey });
+  const ai = getGenAI();
   
   // Extract only user text for analysis to save tokens and focus context
   const userItems = transcript.filter(t => t.role === 'user');

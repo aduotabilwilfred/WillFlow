@@ -1,6 +1,7 @@
 
 import React, { useState } from 'react';
 import { SessionReport, UserStats, Scenario } from '../types';
+import { scenarioTileClass } from './tileStyles';
 
 interface SessionSummaryProps {
   report: SessionReport;
@@ -36,7 +37,7 @@ const SessionSummary: React.FC<SessionSummaryProps> = ({
     const url = URL.createObjectURL(audioBlob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `FluentFlow_Session_${new Date().toISOString().slice(0, 10)}.wav`;
+    a.download = `WillFlow_Session_${new Date().toISOString().slice(0, 10)}.wav`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -72,9 +73,9 @@ const SessionSummary: React.FC<SessionSummaryProps> = ({
               <div className="space-y-6">
                 <div className="bg-brand-50 border border-brand-100 p-4 rounded-xl flex items-center justify-between shadow-inner">
                     <div>
-                        <div className="text-[10px] font-bold text-brand-500 uppercase tracking-widest mb-1">Hesitation Score</div>
+                        <div className="text-xs font-bold text-brand-500 uppercase tracking-widest mb-1">Hesitation Score</div>
                         <div className="text-3xl font-bold text-brand-900">{report.hesitationScore}</div>
-                        <div className="text-[10px] text-brand-600 font-medium">Lower is better</div>
+                        <div className="text-xs text-brand-600 font-medium">Lower is better</div>
                     </div>
                     <div className={`w-12 h-12 rounded-full flex items-center justify-center text-white ${report.hesitationScore < 20 ? 'bg-green-500' : report.hesitationScore < 50 ? 'bg-yellow-500' : 'bg-red-500'}`}>
                         <i className={`fa-solid ${report.hesitationScore < 20 ? 'fa-check' : 'fa-triangle-exclamation'}`}></i>
@@ -83,19 +84,19 @@ const SessionSummary: React.FC<SessionSummaryProps> = ({
 
                 <div className="grid grid-cols-2 gap-3">
                     <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 text-center">
-                        <div className="text-slate-500 text-[10px] uppercase font-bold tracking-wider mb-1">Fillers</div>
+                        <div className="text-slate-500 text-xs uppercase font-bold tracking-wider mb-1">Fillers</div>
                         <div className="text-xl font-bold text-slate-700">{report.fillerWordCount}</div>
                     </div>
                     <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 text-center">
-                        <div className="text-slate-500 text-[10px] uppercase font-bold tracking-wider mb-1">Awkward Pauses</div>
+                        <div className="text-slate-500 text-xs uppercase font-bold tracking-wider mb-1">Awkward Pauses</div>
                         <div className="text-xl font-bold text-slate-700">{report.awkwardPauseCount}</div>
                     </div>
                     <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 text-center">
-                        <div className="text-slate-500 text-[10px] uppercase font-bold tracking-wider mb-1">Fluency</div>
+                        <div className="text-slate-500 text-xs uppercase font-bold tracking-wider mb-1">Fluency</div>
                         <div className="text-xl font-bold text-brand-600">{report.fluencyScore ?? '-'}</div>
                     </div>
                     <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 text-center">
-                        <div className="text-slate-500 text-[10px] uppercase font-bold tracking-wider mb-1">Tone</div>
+                        <div className="text-slate-500 text-xs uppercase font-bold tracking-wider mb-1">Tone</div>
                         <div className="text-xl font-bold text-slate-700 truncate px-1">{report.dominantEmotion}</div>
                     </div>
                 </div>
@@ -116,13 +117,13 @@ const SessionSummary: React.FC<SessionSummaryProps> = ({
                         <div className="space-y-2">
                             {suggestions.map((s) => (
                                 <button key={s.id} onClick={() => onSelectScenario?.(s)} className="w-full flex items-center gap-4 p-3 bg-white border border-slate-200 rounded-xl hover:border-brand-300 hover:bg-brand-50/30 transition-all text-left group">
-                                    <div className={`w-8 h-8 rounded-lg ${s.color} text-white flex items-center justify-center shrink-0 shadow-sm`}>
+                                    <div className={`w-8 h-8 rounded-lg ${scenarioTileClass(s)} flex items-center justify-center shrink-0`} aria-hidden="true">
                                         <i className={`fa-solid ${s.icon} text-xs`}></i>
                                     </div>
                                     <div className="flex-1 min-w-0">
                                         <h5 className="text-xs font-bold text-slate-900 group-hover:text-brand-700">{s.title}</h5>
                                     </div>
-                                    <i className="fa-solid fa-chevron-right text-slate-300 group-hover:text-brand-400 text-[10px]"></i>
+                                    <i className="fa-solid fa-chevron-right text-slate-300 group-hover:text-brand-400 text-xs"></i>
                                 </button>
                             ))}
                         </div>
@@ -149,7 +150,7 @@ const SessionSummary: React.FC<SessionSummaryProps> = ({
                                   <p className="text-slate-900 font-medium">"{item.correction}"</p>
                               </div>
                               <div className="flex items-start gap-2 bg-blue-50/50 p-2 rounded-lg">
-                                  <span className="bg-blue-100 text-blue-700 text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wide mt-0.5">Rule</span>
+                                  <span className="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-0.5 rounded uppercase tracking-wide mt-0.5">Rule</span>
                                   <p className="text-xs text-slate-600 leading-relaxed font-medium pt-0.5">{item.explanation}</p>
                               </div>
                           </div>

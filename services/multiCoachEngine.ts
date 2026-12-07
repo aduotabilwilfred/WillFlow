@@ -1,5 +1,6 @@
 
-import { GoogleGenAI, Modality } from "@google/genai";
+import { Modality } from "@google/genai";
+import { getGenAI } from "./genaiClient";
 import { pcmToWav, decode } from "./audioUtils";
 
 export interface MultiCoachResponse {
@@ -16,10 +17,9 @@ export interface MultiCoachResponse {
 export const processMultiCoachTurn = async (
   userInput: string,
   history: { role: string; text: string }[],
-  apiKey: string,
   onProgress: (coach: 1 | 2 | 3) => void
 ): Promise<MultiCoachResponse> => {
-  const ai = new GoogleGenAI({ apiKey });
+  const ai = getGenAI();
   const model = 'gemini-3-flash-preview'; // Speed optimization: use Flash instead of Pro
 
   // State initialization for sequential chain

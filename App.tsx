@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { SCENARIOS, DEFAULT_USER_STATS, DEFAULT_AVATAR_CONFIG, LEVEL_THRESHOLDS, getLanguageSystemInstruction, AVATAR_OPTIONS, DEFAULT_SESSION_SETTINGS, RESOURCES as FALLBACK_RESOURCES } from './constants';
+import { SCENARIOS, DEFAULT_USER_STATS, DEFAULT_AVATAR_CONFIG, LEVEL_THRESHOLDS, AVATAR_OPTIONS, DEFAULT_SESSION_SETTINGS, RESOURCES as FALLBACK_RESOURCES } from './constants';
 import { Scenario, UserStats, AvatarConfig, LanguageConfig, User, Friend, SessionReport, SessionSettings, SessionHistoryItem, Resource } from './types';
 import ScenarioCard from './components/ScenarioCard';
 import ActiveSession from './components/ActiveSession';
@@ -50,9 +50,9 @@ const App: React.FC = () => {
 
   useEffect(() => {
     // Check for existing session
-    const savedUser = localStorage.getItem('fluentflow_user');
-    const savedAvatar = localStorage.getItem('fluentflow_avatar');
-    const savedScenarios = localStorage.getItem('fluentflow_custom_scenarios');
+    const savedUser = localStorage.getItem('willflow_user');
+    const savedAvatar = localStorage.getItem('willflow_avatar');
+    const savedScenarios = localStorage.getItem('willflow_custom_scenarios');
 
     if (savedUser) {
         try {
@@ -74,7 +74,7 @@ const App: React.FC = () => {
     if (!user) return;
 
     const today = new Date().toDateString();
-    const cacheKey = `fluentflow_resources_${user.id}_${today}`;
+    const cacheKey = `willflow_resources_${user.id}_${today}`;
     const cached = localStorage.getItem(cacheKey);
 
     if (cached) {
@@ -84,7 +84,7 @@ const App: React.FC = () => {
         const initResources = async () => {
             setIsLoadingResources(true);
             try {
-                const newResources = await fetchDailyRecommendations(userStats, user.history || [], process.env.API_KEY || '');
+                const newResources = await fetchDailyRecommendations(userStats, user.history || []);
                 if (newResources.length > 0) {
                     setDailyResources(newResources);
                     localStorage.setItem(cacheKey, JSON.stringify(newResources));
@@ -105,16 +105,16 @@ const App: React.FC = () => {
   useEffect(() => {
     if (user) {
         const updatedUser = { ...user, stats: userStats };
-        localStorage.setItem('fluentflow_user', JSON.stringify(updatedUser));
+        localStorage.setItem('willflow_user', JSON.stringify(updatedUser));
 
         try {
-            const dbStr = localStorage.getItem('fluentflow_users_db');
+            const dbStr = localStorage.getItem('willflow_users_db');
             if (dbStr) {
                 const db = JSON.parse(dbStr);
                 const userIndex = db.findIndex((u: any) => u.id === user.id);
                 if (userIndex >= 0) {
                     db[userIndex] = { ...db[userIndex], ...updatedUser };
-                    localStorage.setItem('fluentflow_users_db', JSON.stringify(db));
+                    localStorage.setItem('willflow_users_db', JSON.stringify(db));
                 }
             }
         } catch (e) {
@@ -124,11 +124,11 @@ const App: React.FC = () => {
   }, [user, userStats]);
 
   useEffect(() => {
-    localStorage.setItem('fluentflow_avatar', JSON.stringify(avatarConfig));
+    localStorage.setItem('willflow_avatar', JSON.stringify(avatarConfig));
   }, [avatarConfig]);
 
   useEffect(() => {
-    localStorage.setItem('fluentflow_custom_scenarios', JSON.stringify(customScenarios));
+    localStorage.setItem('willflow_custom_scenarios', JSON.stringify(customScenarios));
   }, [customScenarios]);
 
   // Calculate Level Progress
@@ -210,9 +210,10 @@ const App: React.FC = () => {
              title: historyItem.scenarioTitle,
              description: 'Resumed Language Session',
              icon: 'fa-language',
-             color: 'bg-indigo-600',
+             color: 'orange',
+             category: 'Learning',
              voiceName: 'Puck',
-             systemInstruction: getLanguageSystemInstruction(historyItem.scenarioTitle.replace(' Tutor', ''))
+             systemInstruction: '' // rebuilt from the saved session settings
          }
       }
 
@@ -347,7 +348,7 @@ const App: React.FC = () => {
       if (!resource.content) {
           setIsGeneratingContent(true);
           try {
-              const content = await generateResourceContent(resource, process.env.API_KEY || '');
+              const content = await generateResourceContent(resource);
               
               // Update local state and storage with generated content to cache it
               const updatedResource = { ...resource, content };
@@ -358,7 +359,7 @@ const App: React.FC = () => {
               
               // Update cache
               const today = new Date().toDateString();
-              const cacheKey = `fluentflow_resources_${user!.id}_${today}`;
+              const cacheKey = `willflow_resources_${user!.id}_${today}`;
               localStorage.setItem(cacheKey, JSON.stringify(updatedDaily));
 
           } catch (e) {
@@ -390,8 +391,8 @@ const App: React.FC = () => {
   };
 
   const handleLogout = () => {
-      localStorage.removeItem('fluentflow_user');
-      localStorage.removeItem('fluentflow_avatar');
+      localStorage.removeItem('willflow_user');
+      localStorage.removeItem('willflow_avatar');
       setUser(null);
       setUserStats(DEFAULT_USER_STATS); 
       setAvatarConfig(DEFAULT_AVATAR_CONFIG);
@@ -424,7 +425,7 @@ const App: React.FC = () => {
   const allScenarios = [...SCENARIOS, ...customScenarios];
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-900 selection:bg-brand-100">
+    <div className="min-h-screen bg-paper font-sans text-ink">
       
       {/* Resource Modal */}
       {activeResource && (
@@ -433,7 +434,6 @@ const App: React.FC = () => {
                 
                 {/* Header */}
                 <div className={`relative h-48 ${activeResource.imageColor} flex items-center justify-center overflow-hidden shrink-0`}>
-                    <div className="absolute inset-0 opacity-20 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]"></div>
                     
                     <div className="relative z-10 flex flex-col items-center text-center p-6">
                        <div className="w-16 h-16 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center mb-4 shadow-lg ring-1 ring-white/40">
@@ -445,8 +445,8 @@ const App: React.FC = () => {
                        </span>
                     </div>
 
-                    <button onClick={() => setActiveResource(null)} className="absolute top-4 right-4 bg-black/20 hover:bg-black/40 text-white rounded-full p-2 transition-colors w-10 h-10 flex items-center justify-center backdrop-blur-sm ring-1 ring-white/20">
-                        <i className="fa-solid fa-xmark text-lg"></i>
+                    <button onClick={() => setActiveResource(null)} aria-label="Close" className="absolute top-4 right-4 bg-black/20 hover:bg-black/40 text-white rounded-full p-2 transition-colors w-10 h-10 flex items-center justify-center backdrop-blur-sm ring-1 ring-white/20">
+                        <i className="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
                     </button>
                 </div>
 
@@ -542,7 +542,7 @@ const App: React.FC = () => {
                               <i className="fa-solid fa-trophy text-sm"></i>
                            </div>
                            <div>
-                               <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Completion Reward</div>
+                               <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">Completion Reward</div>
                                <div className="font-bold text-slate-900">+{activeResource.xp} XP</div>
                            </div>
                        </div>
@@ -587,40 +587,41 @@ const App: React.FC = () => {
       )}
 
       {/* Navbar */}
-      <nav className="bg-white border-b border-slate-200 sticky top-0 z-20">
+      <nav className="bg-brand-600 text-paper sticky top-0 z-20">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-            <div className="flex items-center gap-2 cursor-pointer" onClick={resetViews}>
-                <div className="w-8 h-8 bg-brand-600 rounded-lg flex items-center justify-center text-white shadow-lg shadow-brand-200">
+            <button type="button" className="flex items-center gap-2" onClick={resetViews} aria-label="WillFlow home">
+                <div className="w-8 h-8 bg-accent-500 rounded-lg flex items-center justify-center text-ink" aria-hidden="true">
                     <i className="fa-solid fa-wave-square"></i>
                 </div>
-                <h1 className="font-bold text-xl tracking-tight text-slate-900">FluentFlow</h1>
-            </div>
+                <span className="font-display font-bold text-xl tracking-tight text-paper">WillFlow</span>
+            </button>
             
             <div className="flex items-center gap-4">
-                 <div className="hidden md:flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-full px-4 py-1.5 text-xs font-bold text-slate-600">
-                    <div className="flex items-center gap-1.5 text-orange-500">
-                        <i className="fa-solid fa-fire"></i>
+                 <div className="hidden md:flex items-center gap-3 bg-accent-500 rounded-full px-4 py-1.5 text-xs font-bold text-ink">
+                    <div className="flex items-center gap-1.5">
+                        <i className="fa-solid fa-fire" aria-hidden="true"></i>
                         <span>{userStats.streak} Day Streak</span>
                     </div>
-                    <div className="w-px h-3 bg-slate-300"></div>
-                    <div className="flex items-center gap-1.5 text-brand-600">
-                        <i className="fa-solid fa-star"></i>
+                    <div className="w-px h-3 bg-ink/30"></div>
+                    <div className="flex items-center gap-1.5">
+                        <i className="fa-solid fa-star" aria-hidden="true"></i>
                         <span>Level {userStats.level}</span>
                     </div>
                  </div>
 
                 <div className="flex items-center gap-3">
-                    <span className="hidden sm:block text-sm font-medium text-slate-700">{user.name}</span>
+                    <span className="hidden sm:block text-sm font-medium text-paper">{user.name}</span>
                     <button 
                     onClick={() => { resetViews(); setIsEditingAvatar(!isEditingAvatar); }}
-                    className="w-10 h-10 rounded-full bg-slate-100 hover:bg-brand-50 hover:text-brand-600 flex items-center justify-center transition-colors relative overflow-hidden border border-slate-200"
+                    aria-label="Customize your coach avatar"
+                    className="w-10 h-10 rounded-full bg-paper hover:bg-paper-light flex items-center justify-center transition-colors relative overflow-hidden border-2 border-paper"
                     >
                         <div className="absolute inset-0 top-1">
                             <Avatar config={avatarConfig} />
                         </div>
                     </button>
-                    <button onClick={handleLogout} className="text-slate-400 hover:text-red-500 text-sm" title="Log Out">
-                        <i className="fa-solid fa-power-off"></i>
+                    <button onClick={handleLogout} className="w-10 h-10 flex items-center justify-center rounded-full text-paper/80 hover:text-accent-500 hover:bg-brand-700 text-sm transition-colors" title="Log out" aria-label="Log out">
+                        <i className="fa-solid fa-power-off" aria-hidden="true"></i>
                     </button>
                 </div>
             </div>
@@ -722,9 +723,9 @@ const App: React.FC = () => {
                                 <div className="text-right hidden sm:block">
                                     <button 
                                         onClick={handleQuickStart}
-                                        className="bg-slate-900 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-slate-800 shadow-lg transition-all active:scale-95 flex items-center gap-2 animate-pulse-slow"
+                                        className="bg-accent-500 text-ink px-6 py-2.5 rounded-xl font-bold hover:bg-accent-400 shadow-md transition-all active:scale-95 flex items-center gap-2"
                                     >
-                                        <i className="fa-solid fa-bolt text-yellow-400"></i>
+                                        <i className="fa-solid fa-bolt" aria-hidden="true"></i>
                                         Quick Start
                                     </button>
                                 </div>
@@ -763,12 +764,12 @@ const App: React.FC = () => {
                                             style={{ height: `${(d.value / maxWeeklyValue) * 100}%`, minHeight: '4px' }}
                                         ></div>
                                         {d.value > 0 && (
-                                            <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-[10px] font-bold px-1.5 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                                            <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-bold px-1.5 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
                                                 {Math.round(d.value)}m
                                             </div>
                                         )}
                                     </div>
-                                    <span className="text-[10px] font-bold text-slate-400 uppercase">{d.day}</span>
+                                    <span className="text-xs font-bold text-slate-400 uppercase">{d.day}</span>
                                 </div>
                             ))}
                         </div>
@@ -816,13 +817,13 @@ const App: React.FC = () => {
                             {/* Create New Card */}
                             <button
                                 onClick={() => setIsBuildingScenario(true)}
-                                className="flex flex-col items-center justify-center p-6 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 hover:border-brand-400 hover:bg-brand-50 transition-all duration-200 group min-h-[160px]"
+                                className="flex flex-col items-center justify-center p-6 bg-transparent rounded-2xl border-2 border-dashed border-brand-300 hover:border-brand-500 hover:bg-paper-light transition-all duration-200 group min-h-[160px]"
                             >
-                                <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-sm text-slate-400 group-hover:text-brand-600 mb-3 transition-colors">
-                                    <i className="fa-solid fa-plus text-xl"></i>
+                                <div className="w-12 h-12 bg-brand-600 rounded-full flex items-center justify-center text-paper group-hover:bg-brand-700 mb-3 transition-colors">
+                                    <i className="fa-solid fa-plus text-xl" aria-hidden="true"></i>
                                 </div>
-                                <h3 className="font-bold text-slate-600 group-hover:text-brand-700">Create Custom</h3>
-                                <p className="text-xs text-slate-400 mt-1">Design your own scenario</p>
+                                <h3 className="font-bold text-ink group-hover:text-brand-700">Create custom scenario</h3>
+                                <p className="text-xs text-slate-600 mt-1">Design your own scenario</p>
                             </button>
                         </div>
                     </div>
@@ -847,7 +848,7 @@ const App: React.FC = () => {
                                     <div className="flex-1">
                                         <div className="flex justify-between items-start">
                                             <h4 className="font-bold text-slate-900 text-sm mb-1 group-hover:text-brand-600 line-clamp-2">{resource.title}</h4>
-                                            {resource.isGenerated && <i className="fa-solid fa-wand-magic-sparkles text-[10px] text-brand-400 ml-1" title="AI Generated"></i>}
+                                            {resource.isGenerated && <i className="fa-solid fa-wand-magic-sparkles text-xs text-brand-400 ml-1" title="AI Generated"></i>}
                                         </div>
                                         <div className="flex items-center gap-3 text-xs text-slate-500 font-medium">
                                             <span className="uppercase tracking-wide">{resource.category}</span>

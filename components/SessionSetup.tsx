@@ -1,6 +1,8 @@
 
 import React, { useState } from 'react';
 import { Scenario, SessionSettings, DifficultyLevel, SpeedLevel, LanguageConfig, AudioQuality } from '../types';
+import LanguageCard from './LanguageCard';
+import { scenarioTileClass } from './tileStyles';
 import { DIFFICULTY_OPTIONS, SPEED_OPTIONS, DEFAULT_SESSION_SETTINGS, VOICE_METADATA, LANGUAGES } from '../constants';
 
 interface SessionSetupProps {
@@ -59,7 +61,7 @@ const SessionSetup: React.FC<SessionSetupProps> = ({ scenario, onStart, onCancel
           Back to Dashboard
         </button>
         <div className="flex items-center gap-3">
-            <div className={`w-12 h-12 rounded-xl ${scenario.color} flex items-center justify-center text-white shadow-sm`}>
+            <div className={`w-12 h-12 rounded-xl ${scenarioTileClass(scenario)} flex items-center justify-center`} aria-hidden="true">
                 <i className={`fa-solid ${scenario.icon} text-xl`}></i>
             </div>
             <div>
@@ -77,18 +79,12 @@ const SessionSetup: React.FC<SessionSetupProps> = ({ scenario, onStart, onCancel
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
              {LANGUAGES.map(lang => (
-                 <button
+                 <LanguageCard
                     key={lang.id}
-                    onClick={() => updateLanguage(lang)}
-                    className={`flex items-center gap-2 p-3 rounded-xl border text-left transition-all ${
-                        settings.language === (lang.promptName || lang.name)
-                        ? 'bg-brand-600 text-white border-brand-600 shadow-md'
-                        : 'bg-slate-50 border-slate-200 hover:border-brand-300 text-slate-700'
-                    }`}
-                 >
-                    <i className={`fa-solid ${lang.icon}`}></i>
-                    <span className="text-xs font-bold">{lang.name}</span>
-                 </button>
+                    language={lang}
+                    onClick={updateLanguage}
+                    selected={settings.language === (lang.promptName || lang.name)}
+                 />
              ))}
           </div>
         </div>
@@ -128,7 +124,7 @@ const SessionSetup: React.FC<SessionSetupProps> = ({ scenario, onStart, onCancel
                         <span className={`font-bold block ${settings.voiceName === name ? 'text-brand-700' : 'text-slate-800'}`}>
                             {name}
                         </span>
-                        <p className="text-[10px] text-slate-500 leading-tight">
+                        <p className="text-xs text-slate-500 leading-tight">
                             {meta.style}
                         </p>
                     </button>
@@ -186,7 +182,7 @@ const SessionSetup: React.FC<SessionSetupProps> = ({ scenario, onStart, onCancel
                         </button>
                     ))}
                 </div>
-                <p className="mt-3 text-[10px] text-slate-400 italic leading-relaxed">
+                <p className="mt-3 text-xs text-slate-400 italic leading-relaxed">
                     Studio profile applies advanced EQ and normalization for crystal-clear playback.
                 </p>
             </div>
@@ -202,7 +198,7 @@ const SessionSetup: React.FC<SessionSetupProps> = ({ scenario, onStart, onCancel
                     placeholder={`e.g., "Focus on technical business vocabulary" or "Be more critical about my pronunciation"`}
                     className="w-full h-32 p-4 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all resize-none font-medium text-slate-700"
                 />
-                <p className="mt-2 text-[10px] text-slate-400 italic">
+                <p className="mt-2 text-xs text-slate-400 italic">
                     These instructions will be appended to the scenario's base logic to tailor the experience to your needs.
                 </p>
             </div>
