@@ -4,7 +4,7 @@ import { Scenario, TranscriptItem, ConnectionStatus, AvatarConfig, SessionReport
 import { scenarioTileClass } from './tileStyles';
 import { LiveClient } from '../services/liveClient';
 import AudioVisualizer from './AudioVisualizer';
-import Avatar from './Avatar';
+import CoachCharacter from './CoachCharacter';
 import BreathingGuide from './BreathingGuide';
 import { FILLER_WORDS } from '../constants';
 
@@ -36,6 +36,7 @@ const ActiveSession: React.FC<ActiveSessionProps> = ({ scenario, avatarConfig, s
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [transcripts, setTranscripts] = useState<TranscriptItem[]>(initialTranscript || []);
   const volumeRef = useRef({ input: 0, output: 0 });
+  const getLevels = useCallback(() => volumeRef.current, []);
   const [startTime] = useState<number>(Date.now());
   const [isSpeaking, setIsSpeaking] = useState(false);
   
@@ -268,6 +269,13 @@ const ActiveSession: React.FC<ActiveSessionProps> = ({ scenario, avatarConfig, s
     }, false, clientRef.current?.getSessionRecording() || undefined);
   };
 
+  const coachCaption =
+    status === ConnectionStatus.CONNECTING ? 'Your coach is joining…'
+    : status !== ConnectionStatus.CONNECTED ? 'Session paused'
+    : breathPhase !== 'END' ? 'Breathe with me'
+    : isSpeaking ? 'Coach is speaking'
+    : "Your turn. I'm listening";
+
   const displayedTranscripts = transcripts.slice(-visibleCount);
   const hasMore = transcripts.length > visibleCount;
 
@@ -339,25 +347,30 @@ const ActiveSession: React.FC<ActiveSessionProps> = ({ scenario, avatarConfig, s
                 {showPauseAlert && <div className="bg-brand-600 text-paper text-sm font-bold px-3 py-1 rounded-full shadow-md animate-fade-in">Long pause</div>}
             </div>
 
-            <div className="flex items-center justify-center py-4 pointer-events-none shrink-0 relative">
-                <div className="w-24 h-24 sm:w-32 sm:h-32 relative">
-                    {isSpeaking && <div className="absolute inset-0 bg-brand-200 rounded-full animate-ping opacity-10"></div>}
-                    <Avatar config={avatarConfig} isSpeaking={isSpeaking} />
-                    
-                    {/* Emotion & Intent Badges */}
-                    {perception && (
-                        <>
-                            <div className="absolute -top-2 -right-4 bg-white/90 backdrop-blur shadow-sm border border-slate-100 rounded-full px-2 py-0.5 flex items-center gap-1.5 animate-bounce-subtle z-40 ring-1 ring-slate-200/50">
-                                <i className={`fa-solid ${EMOTION_ICONS[perception.emotion] || 'fa-face-smile text-brand-500'} text-xs`}></i>
-                                <span className="text-xs font-black text-slate-700 uppercase tracking-tight">{perception.emotion}</span>
-                            </div>
-                            <div className="absolute -bottom-1 -left-4 bg-brand-600 shadow-lg rounded-full px-2 py-0.5 flex items-center gap-1 animate-pulse-slow z-40 border border-brand-400">
-                                <span className="text-[7px] font-bold text-brand-100 uppercase tracking-widest leading-none">Intent</span>
-                                <span className="text-xs font-black text-white uppercase tracking-tight leading-none">{perception.intent}</span>
-                            </div>
-                        </>
-                    )}
-                </div>
+            <div className="flex flex-col items-center pt-4 pb-2 shrink-0">
+                <CoachCharacter
+                    config={avatarConfig}
+                    getLevels={getLevels}
+                    status={status}
+                    breathPhase={breathPhase}
+                    emotion={perception?.emotion}
+                    className="w-36 h-36 sm:w-44 sm:h-44"
+                />
+                <p className="mt-2 text-sm font-semibold text-ink" aria-live="polite">{coachCaption}</p>
+                {perception && (
+                    <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-paper-light border border-paper-line px-2.5 py-1 text-xs font-semibold text-ink">
+                            <i className={`fa-solid ${EMOTION_ICONS[perception.emotion] || 'fa-face-smile text-brand-500'}`} aria-hidden="true"></i>
+                            You sound {perception.emotion.toLowerCase()}
+                        </span>
+                        {perception.intent && (
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-2.5 py-1 text-xs font-semibold text-paper">
+                                <span className="text-paper/75">Intent</span>
+                                {perception.intent}
+                            </span>
+                        )}
+                    </div>
+                )}
             </div>
 
             <div 
