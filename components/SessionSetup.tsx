@@ -128,7 +128,7 @@ const SessionSetup: React.FC<SessionSetupProps> = ({ scenario, onStart, onCancel
                         <span className={`font-bold block ${settings.voiceName === name ? 'text-brand-700' : 'text-slate-800'}`}>
                             {name}
                         </span>
-                        <p className="text-[10px] text-slate-500 leading-tight">
+                        <p className="text-xs text-slate-500 leading-tight">
                             {meta.style}
                         </p>
                     </button>
@@ -186,7 +186,7 @@ const SessionSetup: React.FC<SessionSetupProps> = ({ scenario, onStart, onCancel
                         </button>
                     ))}
                 </div>
-                <p className="mt-3 text-[10px] text-slate-400 italic leading-relaxed">
+                <p className="mt-3 text-xs text-slate-400 italic leading-relaxed">
                     Studio profile applies advanced EQ and normalization for crystal-clear playback.
                 </p>
             </div>
@@ -202,7 +202,7 @@ const SessionSetup: React.FC<SessionSetupProps> = ({ scenario, onStart, onCancel
                     placeholder={`e.g., "Focus on technical business vocabulary" or "Be more critical about my pronunciation"`}
                     className="w-full h-32 p-4 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all resize-none font-medium text-slate-700"
                 />
-                <p className="mt-2 text-[10px] text-slate-400 italic">
+                <p className="mt-2 text-xs text-slate-400 italic">
                     These instructions will be appended to the scenario's base logic to tailor the experience to your needs.
                 </p>
             </div>

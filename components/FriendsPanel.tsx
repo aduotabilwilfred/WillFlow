@@ -96,14 +96,14 @@ const FriendsPanel: React.FC<FriendsPanelProps> = ({ friends, onAddFriend }) => 
               <div className="flex-1 min-w-0">
                 <div className="flex justify-between items-center">
                     <h4 className="text-sm font-bold text-slate-900 truncate">{friend.name}</h4>
-                    <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">Lvl {friend.level}</span>
+                    <span className="text-xs font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">Lvl {friend.level}</span>
                 </div>
                 <p className="text-xs text-slate-500 truncate">
                     {friend.isOnline ? 'Online' : `Last seen ${friend.lastActive}`}
                 </p>
               </div>
-              <button className="opacity-0 group-hover:opacity-100 text-brand-600 bg-brand-50 p-2 rounded-full hover:bg-brand-100 transition-all">
-                 <i className="fa-solid fa-phone text-xs"></i>
+              <button type="button" aria-label={`Call ${friend.name}`} className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-brand-600 bg-brand-50 p-2 rounded-full hover:bg-brand-100 transition-all">
+                 <i className="fa-solid fa-phone text-xs" aria-hidden="true"></i>
               </button>
             </div>
           ))
@@ -122,7 +122,7 @@ const FriendsPanel: React.FC<FriendsPanelProps> = ({ friends, onAddFriend }) => 
                     </div>
                     <div className="text-right">
                         <div className="text-xs font-bold text-brand-600">{friend.level * 1000 + (Math.floor(Math.random()*500))} XP</div>
-                        <div className="text-[10px] text-slate-400">Level {friend.level}</div>
+                        <div className="text-xs text-slate-400">Level {friend.level}</div>
                     </div>
                 </div>
             ))

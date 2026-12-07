@@ -86,7 +86,7 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onComplete }) => {
     await new Promise(resolve => setTimeout(resolve, 800));
 
     try {
-      const usersDbStr = localStorage.getItem('fluentflow_users_db');
+      const usersDbStr = localStorage.getItem('willflow_users_db');
       const usersDb = usersDbStr ? JSON.parse(usersDbStr) : [];
       
       const cleanEmail = email.trim().toLowerCase();
@@ -109,7 +109,7 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onComplete }) => {
 
         const dbEntry = { ...newUser, password: cleanPassword }; 
         usersDb.push(dbEntry);
-        localStorage.setItem('fluentflow_users_db', JSON.stringify(usersDb));
+        localStorage.setItem('willflow_users_db', JSON.stringify(usersDb));
         
         onComplete(newUser);
       } 
@@ -142,7 +142,7 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onComplete }) => {
           const userIndex = usersDb.findIndex((u: any) => u.email.toLowerCase() === cleanEmail);
           if (userIndex === -1) throw new Error("User not found."); 
           usersDb[userIndex].password = newPassword.trim();
-          localStorage.setItem('fluentflow_users_db', JSON.stringify(usersDb));
+          localStorage.setItem('willflow_users_db', JSON.stringify(usersDb));
           setSuccessMsg("Password reset successfully.");
           setTimeout(() => setView('login'), 1500);
       }
@@ -169,13 +169,13 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onComplete }) => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-paper flex items-center justify-center p-4">
       <div className="max-w-md w-full bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-200">
         <div className="bg-brand-600 p-8 text-center">
             <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg text-brand-600 text-2xl">
                 <i className="fa-solid fa-wave-square"></i>
             </div>
-            <h1 className="text-3xl font-bold text-white mb-1">FluentFlow</h1>
+            <h1 className="text-3xl font-bold text-white mb-1">WillFlow</h1>
             <p className="text-brand-100 opacity-90">AI-Powered Confidence Coach</p>
         </div>
 
@@ -258,7 +258,7 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onComplete }) => {
                         <button 
                             type="button"
                             onClick={applySuggestion}
-                            className="mt-1 text-[11px] text-brand-600 font-bold hover:text-brand-800 transition-colors flex items-center gap-1"
+                            className="mt-1 text-xs text-brand-600 font-bold hover:text-brand-800 transition-colors flex items-center gap-1"
                         >
                             <i className="fa-solid fa-wand-magic-sparkles"></i>
                             Did you mean {emailValidation.suggestion}?
@@ -269,17 +269,17 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onComplete }) => {
                     {showValidationUI && !isVerifyingEmail && (
                         <>
                             {accountAlreadyExists && view === 'signup' && (
-                                <p className="mt-1 text-[11px] text-red-500 font-bold flex items-center gap-1">
+                                <p className="mt-1 text-xs text-red-500 font-bold flex items-center gap-1">
                                     <i className="fa-solid fa-user-xmark"></i> This account already exists.
                                 </p>
                             )}
                             {!emailValidation.isValid && emailValidation.error && (
-                                <p className="mt-1 text-[11px] text-red-500 font-medium">
+                                <p className="mt-1 text-xs text-red-500 font-medium">
                                     {emailValidation.error}
                                 </p>
                             )}
                             {emailValidation.isValid && emailValidation.domainReputation === 'medium' && (
-                                <p className="mt-1 text-[10px] text-slate-400 font-medium">
+                                <p className="mt-1 text-xs text-slate-400 font-medium">
                                     Using an unrecognized domain. Verification might be slower.
                                 </p>
                             )}

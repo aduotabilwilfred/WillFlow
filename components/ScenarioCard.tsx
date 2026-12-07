@@ -20,10 +20,11 @@ const ScenarioCard: React.FC<ScenarioCardProps> = ({ scenario, onClick, onDelete
             e.stopPropagation();
             onDelete(scenario.id);
           }}
-          className="absolute top-4 right-4 text-slate-300 hover:text-red-500 z-20 transition-colors"
-          title="Delete Custom Scenario"
+          className="absolute top-2 right-2 w-10 h-10 flex items-center justify-center rounded-full text-slate-400 hover:text-red-600 hover:bg-red-50 z-20 transition-colors"
+          title="Delete custom scenario"
+          aria-label={`Delete custom scenario ${scenario.title}`}
         >
-          <i className="fa-solid fa-trash-can"></i>
+          <i className="fa-solid fa-trash-can" aria-hidden="true"></i>
         </button>
       )}
 
@@ -34,7 +35,7 @@ const ScenarioCard: React.FC<ScenarioCardProps> = ({ scenario, onClick, onDelete
         
         <h3 className="text-lg font-bold text-slate-900 mb-1 flex items-center gap-2">
           {scenario.title}
-          {scenario.isCustom && <span className="text-[10px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded border border-slate-200 uppercase font-bold tracking-wide">Custom</span>}
+          {scenario.isCustom && <span className="text-xs bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded border border-slate-200 uppercase font-bold tracking-wide">Custom</span>}
         </h3>
         <p className="text-sm text-slate-500 leading-relaxed line-clamp-3">{scenario.description}</p>
         

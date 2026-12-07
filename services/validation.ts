@@ -104,7 +104,7 @@ export const verifyDomainReputation = async (email: string): Promise<EmailValida
  * Checks if email already exists in the simulated database
  */
 export const checkAccountExists = (email: string): boolean => {
-    const usersDbStr = localStorage.getItem('fluentflow_users_db');
+    const usersDbStr = localStorage.getItem('willflow_users_db');
     if (!usersDbStr) return false;
     const usersDb = JSON.parse(usersDbStr);
     return usersDb.some((u: any) => u.email.toLowerCase() === email.trim().toLowerCase());

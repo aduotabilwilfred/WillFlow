@@ -15,7 +15,7 @@ const PronunciationFeedback: React.FC<PronunciationFeedbackProps> = ({ tip }) =>
             <i className="fa-solid fa-ear-listen text-sm"></i>
           </div>
           <div>
-            <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Pronunciation Coach</h4>
+            <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Pronunciation Coach</h4>
             <p className="text-sm font-medium text-slate-800 leading-snug">
               {tip}
             </p>

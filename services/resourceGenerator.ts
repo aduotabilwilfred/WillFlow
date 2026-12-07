@@ -1,5 +1,6 @@
 
-import { GoogleGenAI, Type, Modality } from "@google/genai";
+import { Type, Modality } from "@google/genai";
+import { getGenAI } from "./genaiClient";
 import { Resource, UserStats, SessionHistoryItem } from "../types";
 import { pcmToWav, decode } from "./audioUtils";
 
@@ -12,10 +13,9 @@ const ICONS = {
 
 export const fetchDailyRecommendations = async (
   stats: UserStats, 
-  history: SessionHistoryItem[], 
-  apiKey: string
+  history: SessionHistoryItem[]
 ): Promise<Resource[]> => {
-  const ai = new GoogleGenAI({ apiKey });
+  const ai = getGenAI();
   const today = new Date().toDateString();
 
   // 1. Analyze Context from History
@@ -115,8 +115,9 @@ export const fetchDailyRecommendations = async (
   }
 };
 
-export const generateResourceContent = async (resource: Resource, apiKey: string): Promise<Resource['content']> => {
-    const ai = new GoogleGenAI({ apiKey });
+export const generateResourceContent = async (resource: Resource
+): Promise<Resource['content']> => {
+    const ai = getGenAI();
     const content: Resource['content'] = {};
 
     // Complexity modifier based on XP rewards (proxy for user level relevance)
@@ -197,7 +198,7 @@ export const generateResourceContent = async (resource: Resource, apiKey: string
             Target Audience: ${complexityLevel}.
             
             Structure:
-            - "Hey everyone, welcome back to FluentFlow."
+            - "Hey everyone, welcome back to WillFlow."
             - Define the specific problem regarding ${resource.category}.
             - Give one concrete exercise to fix it.
             - "Try this today and let me know how it goes."

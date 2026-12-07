@@ -1,5 +1,6 @@
 
 import { GoogleGenAI, LiveServerMessage, Modality } from '@google/genai';
+import { createLiveGenAI } from './genaiClient';
 import { createBlob, decode, decodeAudioData, float32ToWav, normalizeAudioChunks } from './audioUtils';
 import { AUDIO_SAMPLE_RATE_INPUT, AUDIO_SAMPLE_RATE_OUTPUT } from '../constants';
 import { AudioQuality } from '../types';
@@ -16,7 +17,7 @@ const INTENT_REGEX = /\[{1,2}(?:I|Intent):\s*([^\]]+)\]{1,2}/gi;
 const BREATH_REGEX = /\[\[B:(\w+)\]\]/g;
 
 export class LiveClient {
-  private ai: GoogleGenAI;
+  private ai: GoogleGenAI | null = null;
   private model: string = 'gemini-3.1-flash-live-preview';
   private inputAudioContext: AudioContext | null = null;
   private outputAudioContext: AudioContext | null = null;
@@ -60,7 +61,6 @@ export class LiveClient {
   private sessionPromise: Promise<any> | null = null;
 
   constructor(
-    apiKey: string, 
     onTranscript: TranscriptCallback, 
     onVolume: VolumeCallback,
     onGrounding: GroundingCallback,
@@ -70,7 +70,6 @@ export class LiveClient {
     onClose: () => void,
     onError: (err: Error) => void
   ) {
-    this.ai = new GoogleGenAI({ apiKey });
     this.onTranscript = onTranscript;
     this.onVolume = onVolume;
     this.onGrounding = onGrounding;
@@ -112,6 +111,17 @@ export class LiveClient {
       this.outputAnalyser.connect(this.outputAudioContext.destination);
 
       this.setupRecorder();
+
+      // Short-lived token minted by our server; fetched right before connecting because it
+      // must be used within about a minute.
+      const live = await createLiveGenAI();
+      if (this.isDisconnected) {
+        this.mediaStream?.getTracks().forEach(track => track.stop());
+        this.mediaStream = null;
+        return;
+      }
+      this.ai = live.ai;
+      this.model = live.model || this.model;
 
       const promise = this.ai.live.connect({
         model: this.model,

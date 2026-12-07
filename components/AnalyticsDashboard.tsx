@@ -125,7 +125,7 @@ const LineChart: React.FC<{ data: number[]; labels: string[]; color: string; are
         })}
       </svg>
       {/* X Labels */}
-      <div className="flex justify-between px-2 mt-2 text-[10px] text-slate-400 font-medium uppercase tracking-wider">
+      <div className="flex justify-between px-2 mt-2 text-xs text-slate-400 font-medium uppercase tracking-wider">
         <span>{labels[0]}</span>
         <span>{labels[Math.floor(labels.length / 2)]}</span>
         <span>{labels[labels.length - 1]}</span>
