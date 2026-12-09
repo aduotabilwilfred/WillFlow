@@ -10,7 +10,7 @@ export const LANGUAGES: LanguageConfig[] = [
   { id: 'fr', name: 'French', nativeName: 'Français', greeting: 'Bonjour', locale: 'fr', voiceName: 'Charon' },
   { id: 'de', name: 'German', nativeName: 'Deutsch', greeting: 'Hallo', locale: 'de', voiceName: 'Fenrir' },
   { id: 'nl', name: 'Dutch', nativeName: 'Nederlands', greeting: 'Hoi', locale: 'nl', voiceName: 'Kore' },
-  { id: 'zh', name: 'Chinese', promptName: 'Chinese (Mandarin)', nativeName: '中文', greeting: '你好', locale: 'zh', voiceName: 'Zephyr' },
+  { id: 'zh', name: 'Chinese', promptName: 'Chinese (Mandarin)', nativeName: '普通话', greeting: '你好', locale: 'zh', voiceName: 'Zephyr' },
   { id: 'ru', name: 'Russian', nativeName: 'Русский', greeting: 'Привет', locale: 'ru', voiceName: 'Puck' },
   { id: 'ar', name: 'Arabic', nativeName: 'العربية', greeting: 'مرحبا', locale: 'ar', voiceName: 'Fenrir' },
 ];
@@ -18,40 +18,40 @@ export const LANGUAGES: LanguageConfig[] = [
 export const SCENARIOS: Scenario[] = [
   {
     id: 'interview',
-    title: 'Job Interview',
-    description: 'Practise behavioural and role-specific questions for the job you want, with a debrief at the end.',
-    icon: 'fa-briefcase',
-    color: 'blue',
+    title: 'Job interview',
+    description: 'Behavioural and role-specific questions, with a debrief at the end.',
+    icon: 'briefcase',
+    color: 'sky',
     voiceName: 'Fenrir',
     category: 'Professional',
     systemInstruction: SCENARIO_BRIEFS.interview
   },
   {
     id: 'language_tutor',
-    title: 'Language Tutor',
-    description: 'Conversation, grammar and pronunciation practice in eight languages, at your level.',
-    icon: 'fa-language',
-    color: 'orange',
+    title: 'Language tutor',
+    description: 'Conversation, grammar and pronunciation in eight languages.',
+    icon: 'globe',
+    color: 'mint',
     voiceName: 'Puck',
     category: 'Learning',
     systemInstruction: '' // built per session from the chosen language and level (services/sessionPrompts.ts)
   },
   {
     id: 'social',
-    title: 'Social Confidence',
-    description: 'Calm your nerves with a breathing exercise, then practise starting a conversation at a party.',
-    icon: 'fa-glass-cheers',
-    color: 'paper',
+    title: 'Social confidence',
+    description: 'A calming breath, then practise starting a conversation at a party.',
+    icon: 'wine',
+    color: 'pink',
     voiceName: 'Kore',
     category: 'Social',
     systemInstruction: SCENARIO_BRIEFS.social
   },
   {
     id: 'debate',
-    title: 'Fluency Booster',
-    description: 'A fast, friendly debate to cut hesitation and filler words.',
-    icon: 'fa-bolt',
-    color: 'ink',
+    title: 'Fluency booster',
+    description: 'A quick, friendly debate to cut hesitation and filler words.',
+    icon: 'zap',
+    color: 'sun',
     voiceName: 'Zephyr',
     category: 'Fluency',
     systemInstruction: SCENARIO_BRIEFS.debate
@@ -59,10 +59,9 @@ export const SCENARIOS: Scenario[] = [
 ];
 
 export const RESOURCES: Resource[] = [
-  { id: '1', title: 'The Art of Small Talk', type: 'video', category: 'Social', duration: '5 min', xp: 50, imageColor: 'bg-purple-500', icon: 'fa-play' },
-  { id: '2', title: 'Top 10 Tech Interview Questions', type: 'article', category: 'Career', duration: '3 min', xp: 30, imageColor: 'bg-blue-500', icon: 'fa-newspaper' },
-  { id: '3', title: 'Intonation & Stress', type: 'podcast', category: 'Fluency', duration: '12 min', xp: 80, imageColor: 'bg-orange-500', icon: 'fa-headphones' },
-  { id: '4', title: 'Body Language Basics', type: 'video', category: 'Confidence', duration: '8 min', xp: 60, imageColor: 'bg-teal-500', icon: 'fa-play' },
+  { id: 'fallback_1', title: 'The art of small talk', type: 'podcast', category: 'Social', duration: '6 min', xp: 15, imageColor: 'pink', icon: 'mic', description: 'Two hosts show how to open, keep and close a friendly chat.' },
+  { id: 'fallback_2', title: 'Top 10 tech interview questions', type: 'article', category: 'Professional', duration: '4 min read', xp: 10, imageColor: 'sky', icon: 'file-text', description: 'The questions that come up most, and how to structure your answers.' },
+  { id: 'fallback_3', title: 'Intonation and stress', type: 'video', category: 'Language', duration: '5 min', xp: 15, imageColor: 'mint', icon: 'video', description: 'How pitch and stress change what you mean.' },
 ];
 
 export const AUDIO_SAMPLE_RATE_INPUT = 16000;
@@ -78,40 +77,44 @@ export const DEFAULT_USER_STATS: UserStats = {
 
 export const DEFAULT_AVATAR_CONFIG: AvatarConfig = {
   gender: 'male',
-  skinColor: '#FFD1A9',
-  hairStyle: 'short',
-  hairColor: '#4A3B2C',
-  clothingColor: '#3B82F6',
-  accessory: 'none',
-  backgroundColor: '#EFF6FF',
+  skinColor: '#eec19a',
+  hairStyle: 'curly',
+  hairColor: '#1c1410',
+  clothingColor: '#f26b4b',
+  accessory: 'headset',
+  backgroundColor: '#ffd84d',
 };
 
 export const LEVEL_THRESHOLDS = [0, 100, 300, 600, 1000, 1500, 2100, 2800, 3600, 4500];
 
 export const AVATAR_OPTIONS = {
-  skinColors: ['#FFD1A9', '#E0AC69', '#9F7965', '#5C4033', '#F5CBA7'],
-  hairColors: ['#4A3B2C', '#000000', '#D4AF37', '#8D2B0B', '#607D8B'],
-  clothingColors: ['#3B82F6', '#EF4444', '#10B981', '#8B5CF6', '#F59E0B'],
-  backgroundColors: ['#EFF6FF', '#F0FDF4', '#FAF5FF', '#FFFBEB', '#FEF2F2'],
+  skinColors: ['#f8d9bf', '#eec19a', '#d79e72', '#a56b45', '#6b4128'],
+  hairColors: ['#1c1410', '#5a3a22', '#a8602b', '#d8a24a', '#8d9aa5'],
+  clothingColors: ['#f26b4b', '#6ea8fe', '#ffd84d', '#b08cff', '#8ee0b8'],
+  backgroundColors: ['#6ea8fe', '#ffd84d', '#f7a1c0', '#8ee0b8', '#f4876a'],
 };
+
+export const PHOTO_COLORS = ['#b08cff', '#6ea8fe', '#8ee0b8', '#f7a1c0', '#ffd84d', '#f4876a'];
+
+export const DEFAULT_COACH_NAME = 'Remy';
 
 // Builder Options
 export const VOICE_OPTIONS = ['Puck', 'Charon', 'Kore', 'Fenrir', 'Zephyr', 'Aoede'];
 
 export const VOICE_METADATA: Record<string, { gender: 'Male' | 'Female', style: string }> = {
-  'Puck': { gender: 'Male', style: 'Neutral, Clear' },
-  'Charon': { gender: 'Male', style: 'Deep, Authoritative' },
-  'Kore': { gender: 'Female', style: 'Calm, Soothing' },
-  'Fenrir': { gender: 'Male', style: 'Energetic, Intense' },
-  'Zephyr': { gender: 'Female', style: 'Friendly, Higher Pitch' },
-  'Aoede': { gender: 'Female', style: 'Professional, Elegant' },
+  'Puck': { gender: 'Male', style: 'Neutral, clear' },
+  'Charon': { gender: 'Male', style: 'Deep, authoritative' },
+  'Kore': { gender: 'Female', style: 'Calm, soothing' },
+  'Fenrir': { gender: 'Male', style: 'Energetic, intense' },
+  'Zephyr': { gender: 'Female', style: 'Friendly, higher pitch' },
+  'Aoede': { gender: 'Female', style: 'Professional, elegant' },
 };
 
 export const getVoiceMetadata = (voiceName: string) => {
   return VOICE_METADATA[voiceName] || { gender: 'Male', style: 'Neutral' };
 };
 
-export const SCENARIO_ICONS = ['fa-briefcase', 'fa-language', 'fa-glass-cheers', 'fa-bolt', 'fa-book', 'fa-heart', 'fa-plane', 'fa-code', 'fa-gavel', 'fa-stethoscope', 'fa-user-tie', 'fa-comment-dots', 'fa-coffee'];
+export const SCENARIO_ICONS = ['briefcase', 'globe', 'wine', 'zap', 'book', 'heart', 'send', 'code', 'gavel', 'stethoscope', 'user', 'message', 'coffee'];
 
 // Session Settings
 export const DIFFICULTY_OPTIONS = [
@@ -121,9 +124,9 @@ export const DIFFICULTY_OPTIONS = [
 ];
 
 export const SPEED_OPTIONS = [
-  { id: 'slow', label: 'Slow', icon: 'fa-person-walking', desc: '0.8x Speed' },
-  { id: 'normal', label: 'Normal', icon: 'fa-person', desc: '1.0x Speed' },
-  { id: 'fast', label: 'Fast', icon: 'fa-person-running', desc: '1.2x Speed' },
+  { id: 'slow', label: 'Slow 0.8×' },
+  { id: 'normal', label: 'Normal 1.0×' },
+  { id: 'fast', label: 'Fast 1.2×' },
 ];
 
 export const DEFAULT_SESSION_SETTINGS: SessionSettings = {
@@ -131,4 +134,5 @@ export const DEFAULT_SESSION_SETTINGS: SessionSettings = {
   speed: 'normal',
   voiceName: 'Puck',
   language: 'English',
+  audioQuality: 'standard',
 };

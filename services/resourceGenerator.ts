@@ -4,11 +4,20 @@ import { getGenAI } from "./genaiClient";
 import { Resource, UserStats, SessionHistoryItem } from "../types";
 import { pcmToWav, decode } from "./audioUtils";
 
-const SCENARIO_COLORS = ['bg-blue-500', 'bg-red-500', 'bg-green-500', 'bg-yellow-500', 'bg-purple-500', 'bg-pink-500', 'bg-indigo-500', 'bg-orange-500', 'bg-teal-500', 'bg-slate-800'];
 const ICONS = {
-  video: 'fa-play',
-  article: 'fa-newspaper',
-  podcast: 'fa-headphones'
+  video: 'video',
+  article: 'file-text',
+  podcast: 'mic'
+};
+
+/** A fill tone from the category, so colour carries meaning (see ui/tones.ts). */
+const toneForCategory = (category: string): string => {
+  const c = (category || '').toLowerCase();
+  if (/(career|business|professional|interview|work)/.test(c)) return 'sky';
+  if (/(language|vocab|grammar|pronunciation|accent)/.test(c)) return 'mint';
+  if (/(social|small talk|relationship)/.test(c)) return 'pink';
+  if (/(fluency|speech|speaking|delivery)/.test(c)) return 'sun';
+  return 'grape';
 };
 
 export const fetchDailyRecommendations = async (
@@ -72,7 +81,7 @@ export const fetchDailyRecommendations = async (
     - type (String): 'video', 'podcast', or 'article'.
     - category (String): e.g., "Fluency", "Social Skills", "Business", "Vocab".
     - duration (String): e.g., "3 min", "6 min".
-    - xp (Number): Reward amount (30-100).
+    - xp (Number): Reward amount (10-30).
   `;
 
   try {
@@ -104,8 +113,8 @@ export const fetchDailyRecommendations = async (
     return data.map((item: any, index: number) => ({
       ...item,
       id: `daily_${Date.now()}_${index}`,
-      icon: ICONS[item.type as keyof typeof ICONS] || 'fa-star',
-      imageColor: SCENARIO_COLORS[Math.floor(Math.random() * SCENARIO_COLORS.length)],
+      icon: ICONS[item.type as keyof typeof ICONS] || 'sparkles',
+      imageColor: toneForCategory(item.category),
       isGenerated: true
     }));
 
@@ -121,7 +130,7 @@ export const generateResourceContent = async (resource: Resource
     const content: Resource['content'] = {};
 
     // Complexity modifier based on XP rewards (proxy for user level relevance)
-    const complexityLevel = resource.xp > 70 ? "Advanced/Professional" : "Beginner/Intermediate";
+    const complexityLevel = resource.xp >= 25 ? "Upper-intermediate" : "Beginner to intermediate";
 
     try {
         if (resource.type === 'article') {
@@ -151,110 +160,38 @@ export const generateResourceContent = async (resource: Resource
             content.text = response.text || "Content generation failed.";
         } 
         else if (resource.type === 'podcast') {
-            const prompt = `
-            Create a lively podcast script for 2 hosts (Alex and Sam) discussing "${resource.title}".
-            Focus: ${resource.category}.
-            Target Audience: ${complexityLevel}.
-            
-            Format:
-            - Start with a quick energetic intro.
-            - Alex explains the problem/topic.
-            - Sam provides a solution or a "hack".
-            - They roleplay a tiny 10-second example of doing it right vs wrong.
-            - Quick summary and sign-off.
-            
-            Tone: Fun, fast-paced, like a radio show.
-            Length: Approx 2 minutes spoken.
-            Output: Just the dialogue text.
-            `;
-
-            const response = await ai.models.generateContent({
-                model: 'gemini-2.5-flash-preview-tts',
-                contents: [{ parts: [{ text: prompt }] }],
-                config: {
-                    responseModalities: [Modality.AUDIO],
-                    thinkingConfig: { thinkingBudget: 0 }, // Speed optimization
-                    speechConfig: {
-                        multiSpeakerVoiceConfig: {
-                            speakerVoiceConfigs: [
-                                { speaker: 'Alex', voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Fenrir' } } },
-                                { speaker: 'Sam', voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } } }
-                            ]
-                        }
-                    }
+            // 1. Write the dialogue. 2. Voice it with two speakers. The script doubles as the transcript.
+            const script = await writeScript(`
+            Write a lively podcast dialogue for two hosts, Alex and Sam, about "${resource.title}".
+            Focus: ${resource.category}. Audience: ${complexityLevel} learner.
+            Open with a quick energetic intro, Alex explains the problem, Sam gives a practical fix,
+            they act out a 10-second example done wrong and then right, then a one-line summary and sign-off.
+            About 220 words. Plain text only, one line per turn, each line starting with "Alex:" or "Sam:".
+            No stage directions, no markdown.`);
+            content.text = script;
+            const audio = await speak(`TTS the following conversation between Alex and Sam:\n${script}`, {
+                multiSpeakerVoiceConfig: {
+                    speakerVoiceConfigs: [
+                        { speaker: 'Alex', voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Fenrir' } } },
+                        { speaker: 'Sam', voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } } }
+                    ]
                 }
             });
-
-            const audioData = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-            if (audioData) {
-                const wavBlob = pcmToWav(decode(audioData));
-                content.audioUrl = URL.createObjectURL(wavBlob);
-            }
+            if (audio) content.audioUrl = audio;
         }
         else if (resource.type === 'video') {
-            const scriptPrompt = `
-            You are recording a video lesson for "${resource.title}".
-            Write the narration script.
-            Target Audience: ${complexityLevel}.
-            
-            Structure:
-            - "Hey everyone, welcome back to WillFlow."
-            - Define the specific problem regarding ${resource.category}.
-            - Give one concrete exercise to fix it.
-            - "Try this today and let me know how it goes."
-            
-            Tone: Youtube Educator (Warm, clear, concise).
-            Length: 60 seconds spoken.
-            `;
-
-            const audioResponse = await ai.models.generateContent({
-                model: 'gemini-2.5-flash-preview-tts',
-                contents: [{ parts: [{ text: scriptPrompt }] }],
-                config: {
-                    responseModalities: [Modality.AUDIO],
-                    thinkingConfig: { thinkingBudget: 0 }, // Speed optimization
-                    speechConfig: {
-                         voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Charon' } } 
-                    }
-                }
-            });
-            
-            const audioData = audioResponse.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-            if (audioData) {
-                const wavBlob = pcmToWav(decode(audioData));
-                content.audioUrl = URL.createObjectURL(wavBlob);
-            }
-
-            const imagePrompt = `
-            A modern, flat vector illustration for a video thumbnail about "${resource.title}".
-            Style: Corporate Memphis, minimal, vibrant colors (Blue, Orange, White).
-            Subject: Abstract representation of ${resource.category}, communication, speaking, or confidence.
-            Text free. High quality.
-            `;
-            
-            try {
-                const imageResponse = await ai.models.generateContent({
-                    model: 'gemini-2.5-flash-image',
-                    contents: { parts: [{ text: imagePrompt }] },
-                });
-                
-                const parts = imageResponse.candidates?.[0]?.content?.parts;
-                let imageData;
-                if (parts) {
-                    for (const part of parts) {
-                        if (part.inlineData) {
-                            imageData = part.inlineData.data;
-                            break;
-                        }
-                    }
-                }
-                
-                if (imageData) {
-                     content.imageUrl = `data:image/jpeg;base64,${imageData}`;
-                }
-            } catch (imgErr) {
-                console.warn("Image gen failed", imgErr);
-            }
+            const script = await writeScript(`
+            Write the narration for a one-minute video lesson called "${resource.title}" for a ${complexityLevel} learner.
+            Start with "Hey, welcome back to WillFlow." Name the specific problem in ${resource.category},
+            give one concrete exercise to fix it, and end with "Try it in your next session."
+            About 140 words. Warm, clear and concise. Plain text only, no stage directions, no markdown.`);
+            content.text = script;
+            const [audio, image] = await Promise.all([
+                speak(`Say warmly and clearly: ${script}`, { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } }),
+                drawThumbnail(resource).catch(() => undefined),
+            ]);
+            if (audio) content.audioUrl = audio;
+            if (image) content.imageUrl = image;
         }
     } catch (e) {
         console.error("Content generation failed", e);
@@ -262,4 +199,75 @@ export const generateResourceContent = async (resource: Resource
     }
 
     return content;
+};
+
+const writeScript = async (prompt: string): Promise<string> => {
+    const response = await getGenAI().models.generateContent({
+        model: 'gemini-3-flash-preview',
+        contents: prompt,
+        config: { thinkingConfig: { thinkingBudget: 0 } },
+    });
+    return (response.text || '').trim();
+};
+
+/** Turns text into speech with the TTS model and returns a playable object URL. */
+const speak = async (text: string, speechConfig: Record<string, unknown>): Promise<string | undefined> => {
+    const response = await getGenAI().models.generateContent({
+        model: 'gemini-2.5-flash-preview-tts',
+        contents: [{ parts: [{ text }] }],
+        config: {
+            responseModalities: [Modality.AUDIO],
+            speechConfig: speechConfig as any,
+        },
+    });
+    const audioData = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+    if (!audioData) return undefined;
+    return URL.createObjectURL(pcmToWav(decode(audioData)));
+};
+
+const drawThumbnail = async (resource: Resource): Promise<string | undefined> => {
+    const imageResponse = await getGenAI().models.generateContent({
+        model: 'gemini-2.5-flash-image',
+        contents: { parts: [{ text: `A flat, friendly illustration for a lesson about "${resource.title}" (${resource.category}).
+        Bold black outlines, flat fills in sky blue, mint, pink, sunny yellow and coral, on a soft lavender background.
+        Playful, minimal, no text.` }] },
+    });
+    for (const part of imageResponse.candidates?.[0]?.content?.parts || []) {
+        if (part.inlineData?.data) return `data:${part.inlineData.mimeType || 'image/png'};base64,${part.inlineData.data}`;
+    }
+    return undefined;
+};
+
+/** Voices an existing script again, e.g. after a reload, when the old object URL is gone. */
+export const regenerateResourceAudio = async (resource: Resource): Promise<string | undefined> => {
+    const script = resource.content?.text;
+    if (!script || resource.type === 'article') return undefined;
+    if (resource.type === 'podcast') {
+        return speak(`TTS the following conversation between Alex and Sam:\n${script}`, {
+            multiSpeakerVoiceConfig: {
+                speakerVoiceConfigs: [
+                    { speaker: 'Alex', voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Fenrir' } } },
+                    { speaker: 'Sam', voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } } }
+                ]
+            }
+        });
+    }
+    return speak(`Say warmly and clearly: ${script}`, { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } });
+};
+
+const voicePreviews = new Map<string, Promise<string | undefined>>();
+
+/** A short spoken sample of a coach voice, cached for the session. */
+export const previewVoice = (voiceName: string): Promise<string | undefined> => {
+    let pending = voicePreviews.get(voiceName);
+    if (!pending) {
+        pending = speak(`Say cheerfully: Hi, I'm ${voiceName}. Take your time, I'm listening.`, {
+            voiceConfig: { prebuiltVoiceConfig: { voiceName } },
+        }).catch((e) => {
+            voicePreviews.delete(voiceName);
+            throw e;
+        });
+        voicePreviews.set(voiceName, pending);
+    }
+    return pending;
 };
