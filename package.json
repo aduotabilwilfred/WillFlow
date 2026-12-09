@@ -11,10 +11,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@fontsource-variable/figtree": "^5.3.1",
-    "@fontsource/zen-kaku-gothic-new": "^5.3.2",
-    "@fortawesome/fontawesome-free": "^6.7.2",
+    "@fontsource/noto-sans-arabic": "^5.3.1",
+    "@fontsource/work-sans": "^5.3.1",
     "@google/genai": "^1.30.0",
+    "lucide-react": "^1.89.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-markdown": "^10.1.0"

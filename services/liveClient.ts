@@ -46,6 +46,7 @@ export class LiveClient {
   private isRecording: boolean = false;
   private quality: AudioQuality = 'standard';
   private isDisconnected: boolean = false;
+  private micMuted: boolean = false;
 
   // Analysis State
   private currentModelTurnText: string = '';
@@ -293,6 +294,32 @@ export class LiveClient {
     return float32ToWav(this.recordedChunks, AUDIO_SAMPLE_RATE_OUTPUT);
   }
 
+  /** Stop (or resume) sending the microphone to the coach. */
+  public setMicMuted(muted: boolean) {
+    this.micMuted = muted;
+    this.mediaStream?.getAudioTracks().forEach((track) => { track.enabled = !muted; });
+  }
+
+  /** Send a short typed note to the coach, e.g. to skip the breathing warm-up. */
+  public sendText(text: string) {
+    this.sessionPromise
+      ?.then((session) => session.sendClientContent({ turns: [{ role: 'user', parts: [{ text }] }], turnComplete: true }))
+      .catch(() => {});
+  }
+
+  /** Pause: mute the microphone and freeze the coach's audio. */
+  public async setPaused(paused: boolean) {
+    this.setMicMuted(paused);
+    const ctx = this.outputAudioContext;
+    if (!ctx || ctx.state === 'closed') return;
+    try {
+      if (paused && ctx.state === 'running') await ctx.suspend();
+      if (!paused && ctx.state === 'suspended') await ctx.resume();
+    } catch {
+      // The context may be closing; nothing to do.
+    }
+  }
+
   private startAnalysisLoop() {
     const dataArray = new Uint8Array(128);
     
@@ -334,6 +361,7 @@ export class LiveClient {
     this.processor = this.inputAudioContext.createScriptProcessor(512, 1, 1);
 
     this.processor.onaudioprocess = (e) => {
+      if (this.micMuted) return;
       const inputData = e.inputBuffer.getChannelData(0);
       const pcmBlob = createBlob(inputData);
       sessionPromise.then((session) => {

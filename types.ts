@@ -98,12 +98,19 @@ export interface SessionReport {
   vocabularyScore?: number;
   paceWPM?: number;
   confidenceTips?: string[];
+  /** 'pending' while the AI analysis runs after a session, 'failed' if it could not run. */
+  analysisStatus?: 'pending' | 'done' | 'failed';
+  pronunciationTips?: { word: string; correction: string }[];
 }
 
 export interface SessionHistoryItem {
   id: string;
   scenarioId: string;
   scenarioTitle: string;
+  scenarioIcon?: string;
+  scenarioColor?: string;
+  scenarioCategory?: Scenario['category'];
+  isCustomScenario?: boolean;
   date: string;
   durationSeconds: number;
   settings: SessionSettings;
@@ -144,4 +151,24 @@ export interface Resource {
     audioUrl?: string;
     imageUrl?: string;
   };
+}
+
+export type ThemePreference = 'light' | 'dark' | 'system';
+export type PracticeGoal = 'interview' | 'language' | 'social' | 'fluency';
+
+/** Settings the user changes in Profile, plus a few remembered choices. */
+export interface Preferences {
+  theme: ThemePreference;
+  reduceMotion: boolean;
+  showLiveMetrics: boolean;
+  dailyReminder: boolean;
+  captionsByDefault: boolean;
+  saveRecordings: boolean;
+  /** The name the user gave their coach. */
+  coachName: string;
+  /** Fill colour of the user's profile photo (a letter on a colour). */
+  photoColor: string;
+  goal?: PracticeGoal;
+  /** The last session settings, reused as smart defaults on the setup screen. */
+  lastSettings?: SessionSettings;
 }

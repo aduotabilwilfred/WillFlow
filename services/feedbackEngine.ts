@@ -16,10 +16,8 @@ export const generateSessionAnalysis = async (
   // If there's not enough data, return a neutral/empty report
   if (!userText || userText.trim().length < 15) {
       return {
-          fluencyScore: 50,
-          vocabularyScore: 50,
           grammarCorrections: [],
-          confidenceTips: ["Try speaking more in the next session to receive detailed AI feedback."]
+          confidenceTips: ["Speak a little more next time so your coach has enough to give detailed feedback."]
       };
   }
 
@@ -78,12 +76,7 @@ export const generateSessionAnalysis = async (
       return JSON.parse(jsonText);
   } catch (e) {
       console.error("Analysis failed", e);
-      // Fallback in case of API error
-      return {
-          fluencyScore: 0,
-          vocabularyScore: 0,
-          grammarCorrections: [],
-          confidenceTips: ["Analysis could not be generated at this time."]
-      };
+      // Let the caller mark the analysis as failed and offer a retry.
+      throw e;
   }
 };
